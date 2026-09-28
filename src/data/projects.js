@@ -1,6 +1,10 @@
 import abraHero from '../assets/images/abraventure-hero.png';
-import abraProvincial from '../assets/images/abraventure-provincial.png';
-import abraMunicipal from '../assets/images/abraventure-municipal.png';
+import abraSignin from '../assets/images/abraventure-signin.png';
+import abraSplash from '../assets/images/abraventure-splash.png';
+import karinderyakoSplash from '../assets/images/karinderyako-splash.png';
+import karinderyakoHome from '../assets/images/karinderyako-home.png';
+import barangayHome from '../assets/images/barangay-home.png';
+import barangayDashboard from '../assets/images/barangay-dashboard.png';
 
 export const projectsData = [
   {
@@ -11,7 +15,7 @@ export const projectsData = [
     featured: true,
     tagline: "A centralized digital ecosystem for the Province of Abra linking tourists, local homestays, and municipal tourism officers.",
     image: abraHero,
-    gallery: [abraHero, abraProvincial, abraMunicipal],
+    gallery: [abraHero, abraSplash, abraSignin],
     technologies: ["React", "Node.js", "Express.js", "PostgreSQL", "Neon DB", "Tailwind CSS", "Leaflet Maps", "Vercel"],
     githubUrl: "https://github.com/pengdev-works",
     liveUrl: "https://abraventure2-0.vercel.app/",
@@ -74,7 +78,8 @@ export const projectsData = [
     category: "Management System",
     featured: false,
     tagline: "A cloud-based platform streamlining resident records, certificate requests, complaints, and official announcements.",
-    image: "https://images.unsplash.com/photo-1519389950473-47ba0277781c?q=80&w=1200&auto=format&fit=crop",
+    image: barangayHome,
+    gallery: [barangayHome, barangayDashboard],
     technologies: ["React", "Node.js", "Express.js", "PostgreSQL", "Neon DB", "Tailwind CSS", "Vercel", "Render"],
     githubUrl: "https://github.com/pengdev-works/Barangay",
     liveUrl: "https://barangay-two.vercel.app/",
@@ -105,7 +110,8 @@ export const projectsData = [
     category: "Full-Stack Application",
     featured: false,
     tagline: "A Foodpanda-style multi-vendor food platform for home-based karinderya stalls in Poblacion, Laang, Abra.",
-    image: "https://images.unsplash.com/photo-1504674900247-0877df9cc836?q=80&w=1200&auto=format&fit=crop",
+    image: karinderyakoSplash,
+    gallery: [karinderyakoSplash, karinderyakoHome],
     technologies: ["React", "Vite", "Node.js", "Express.js", "PostgreSQL", "Neon DB", "Vercel", "Render"],
     githubUrl: "https://github.com/pengdev-works/Karinderyako",
     liveUrl: "https://karinderyako.vercel.app/",
