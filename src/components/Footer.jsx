@@ -1,8 +1,9 @@
 import React from 'react';
-import { ArrowUp, Code2, Github, Linkedin, Mail } from 'lucide-react';
+import { ArrowUp, Github, Mail } from 'lucide-react';
 import profileImg from '../assets/images/profile.jpg';
+import { PhilippinesFlagIcon } from './SvgIcons';
 
-export default function Footer() {
+export default function Footer({ onOpenResume }) {
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -25,17 +26,25 @@ export default function Footer() {
               <span className="text-base font-bold text-white tracking-tight">
                 Jhon Christopher Paragas<span className="text-emerald-400 font-mono"> (pengzzz)</span>
               </span>
-              <p className="text-xs text-slate-500 font-mono">
-                Full-Stack Developer · La Paz, Abra, Philippines 🇵🇭
+              <p className="text-xs text-slate-500 font-mono flex items-center gap-1.5">
+                <span>Full-Stack Developer · La Paz, Abra, Philippines</span>
+                <PhilippinesFlagIcon className="w-3.5 h-2.5 rounded-[2px] flex-shrink-0" />
               </p>
             </div>
           </div>
 
           {/* Quick Footer Navigation */}
-          <div className="flex flex-wrap items-center gap-4 text-xs font-medium text-slate-400">
+          <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-medium text-slate-400">
             <a href="#home" className="hover:text-emerald-400 transition-colors">Home</a>
             <span>•</span>
             <a href="#about" className="hover:text-emerald-400 transition-colors">About</a>
+            <span>•</span>
+            <button
+              onClick={onOpenResume}
+              className="hover:text-emerald-400 transition-colors cursor-pointer"
+            >
+              Resume
+            </button>
             <span>•</span>
             <a href="#projects" className="hover:text-emerald-400 transition-colors">Projects</a>
             <span>•</span>
@@ -44,6 +53,7 @@ export default function Footer() {
             <a href="#journey" className="hover:text-emerald-400 transition-colors">Journey</a>
             <span>•</span>
             <a href="#contact" className="hover:text-emerald-400 transition-colors">Contact</a>
+
           </div>
 
           {/* Socials & Scroll to Top */}

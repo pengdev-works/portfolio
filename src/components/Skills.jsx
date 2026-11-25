@@ -1,4 +1,5 @@
 import React, { useRef, useState } from 'react';
+import { Cpu } from 'lucide-react';
 import { skillsData } from '../data/skills';
 
 export default function Skills() {
@@ -44,22 +45,20 @@ export default function Skills() {
       {/* Ambient background glow */}
       <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-emerald-500/[0.04] blur-[140px] rounded-full pointer-events-none" />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 mb-8 sm:mb-12">
-        
-        {/* Brutalist Section Header Label */}
-        <div className="flex items-center justify-between pb-4 border-b border-white/10">
-          <div className="flex items-center gap-3">
-            <span className="font-mono text-xs sm:text-sm text-emerald-400 font-semibold tracking-[0.25em] uppercase">
-              04 — TECHNICAL ARSENAL
-            </span>
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10 mb-12">
+        {/* Section Header */}
+        <div className="flex flex-col items-center text-center">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-semibold uppercase tracking-wider mb-4">
+            <Cpu className="w-3.5 h-3.5" />
+            <span>Technical Arsenal</span>
           </div>
-
-          <div className="flex items-center gap-2 text-[11px] font-mono text-slate-500 uppercase tracking-widest">
-            <span>[ HOVER TO INSPECT ]</span>
-          </div>
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">
+            Technologies & tools <span className="text-gradient-emerald">I work with.</span>
+          </h2>
+          <p className="text-slate-400 text-base max-w-2xl">
+            Hover over any technology below to inspect proficiency level and category.
+          </p>
         </div>
-
       </div>
 
       {/* ─────────────────────────────────────────────────────────────

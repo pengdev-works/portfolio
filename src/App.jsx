@@ -10,20 +10,21 @@ import Projects from './components/Projects';
 import Services from './components/Services';
 import Timeline from './components/Timeline';
 import Process from './components/Process';
-import GithubSection from './components/GithubSection';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
+import ResumeModal from './components/ResumeModal';
 
 const SECTION_IDS = [
   'home', 'about', 'projects', 'skills',
-  'journey', 'services', 'process', 'github', 'contact'
+  'journey', 'services', 'process', 'contact',
 ];
 
 export default function App() {
   const [isLoading, setIsLoading] = useState(true);
   const [activeSection, setActiveSection] = useState('home');
   const [showScrollTop, setShowScrollTop] = useState(false);
-  
+  const [isResumeOpen, setIsResumeOpen] = useState(false);
+
   // Theme state management (default to dark mode)
   const [theme, setTheme] = useState(() => {
     const saved = localStorage.getItem('theme');
@@ -34,18 +35,17 @@ export default function App() {
     return 'dark';
   });
 
-  // Prevent automatic browser scroll jumping on reload / restart
+  // Prevent automatic browser scroll jumping on reload
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
-    // Clean hash on fresh load if not navigating to a specific section
     if (!window.location.hash || window.location.hash === '#home') {
       window.scrollTo(0, 0);
     }
   }, []);
 
-  // Lock body scroll while initial preloader is active
+  // Lock body scroll while preloader is active
   useEffect(() => {
     if (isLoading) {
       document.body.style.overflow = 'hidden';
@@ -58,7 +58,7 @@ export default function App() {
     };
   }, [isLoading]);
 
-  // Apply theme class to <html> element
+  // Apply theme class to <html>
   useEffect(() => {
     const root = document.documentElement;
     if (theme === 'dark') {
@@ -72,10 +72,10 @@ export default function App() {
   }, [theme]);
 
   const toggleTheme = () => {
-    setTheme((prevTheme) => (prevTheme === 'dark' ? 'light' : 'dark'));
+    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
   };
 
-  // Scroll Spy & Back-to-Top Visibility
+  // Scroll Spy & Back-to-Top
   useEffect(() => {
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 200;
@@ -97,39 +97,47 @@ export default function App() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  const scrollToTop = () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  };
+  const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
   return (
     <div className="min-h-screen bg-[#090A0F] text-slate-200 antialiased overflow-x-hidden transition-colors duration-300">
-      
-      {/* Initial Bootloader / Preloader Screen */}
+
+      {/* Initial Preloader */}
       <AnimatePresence mode="wait">
         {isLoading && (
           <Preloader key="app-preloader" onComplete={() => setIsLoading(false)} />
         )}
       </AnimatePresence>
 
-      {/* Sticky Navigation with Theme Toggle */}
-      <Navbar activeSection={activeSection} theme={theme} toggleTheme={toggleTheme} />
+      {/* Navbar */}
+      <Navbar
+        activeSection={activeSection}
+        theme={theme}
+        toggleTheme={toggleTheme}
+        onOpenResume={() => setIsResumeOpen(true)}
+      />
 
       {/* Page Sections */}
       <main id="main-content">
-        <Hero />
-        <About />
+        <Hero onOpenResume={() => setIsResumeOpen(true)} />
+        <About onOpenResume={() => setIsResumeOpen(true)} />
         <Projects />
         <Skills />
         <Timeline />
         <Services />
         <Process />
-        <GithubSection />
         <Contact />
       </main>
 
-      <Footer />
+      <Footer onOpenResume={() => setIsResumeOpen(true)} />
 
-      {/* Floating Scroll-to-Top Button */}
+      {/* Resume Modal */}
+      <ResumeModal
+        isOpen={isResumeOpen}
+        onClose={() => setIsResumeOpen(false)}
+      />
+
+      {/* Floating Scroll-to-Top */}
       <AnimatePresence>
         {showScrollTop && (
           <motion.button

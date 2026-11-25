@@ -1,7 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { motion, useInView } from 'framer-motion';
-import { Code, Terminal, Layers, Zap, MapPin, FolderGit2, Cpu, Calendar, Network } from 'lucide-react';
+import { Code, Terminal, Layers, Zap, MapPin, FolderGit2, Cpu, Calendar, Network, FileText } from 'lucide-react';
 import profileImg from '../assets/images/profile.jpg';
+import { PhilippinesFlagIcon } from './SvgIcons';
 
 // ─── Animated Counter ────────────────────────────────────────────────────────
 function AnimatedCounter({ target, suffix = '', duration = 1600 }) {
@@ -80,20 +81,23 @@ const corePillars = [
   },
 ];
 
-export default function About() {
+export default function About({ onOpenResume }) {
   return (
     <section id="about" className="py-24 relative bg-[#090A0F] border-t border-white/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
         {/* Section Header */}
-        <div className="flex flex-col items-start mb-16">
+        <div className="flex flex-col items-center text-center mb-16">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/30 text-emerald-400 text-xs font-mono font-semibold uppercase tracking-wider mb-4">
             <Code className="w-3.5 h-3.5" />
             <span>About The Engineer</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">
+          <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">
             Turning complex requirements into <span className="text-gradient-emerald">functional software.</span>
           </h2>
+          <p className="text-slate-400 text-base max-w-2xl">
+            Full-stack developer focused on building reliable, scalable web applications and practical management systems.
+          </p>
         </div>
 
         {/* Profile & Story Layout */}
@@ -127,8 +131,21 @@ export default function About() {
                 @pengzzz · Full-Stack Developer & System Builder
               </p>
               <div className="flex items-center justify-center lg:justify-start gap-2 text-xs font-mono text-slate-400">
-                <MapPin className="w-3.5 h-3.5 text-emerald-400" />
-                <span>Poblacion, La Paz, Abra, Philippines 🇵🇭</span>
+                <MapPin className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
+                <span>Poblacion, La Paz, Abra, Philippines</span>
+                <PhilippinesFlagIcon className="w-4 h-3 rounded-[2px] flex-shrink-0" />
+              </div>
+
+              {/* View Resume CTA */}
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={onOpenResume}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 hover:border-emerald-400 text-xs font-semibold transition-all hover:scale-[1.02] shadow-sm"
+                >
+                  <FileText className="w-3.5 h-3.5" />
+                  <span>View Full Resume</span>
+                </button>
               </div>
             </div>
           </motion.div>

@@ -43,7 +43,7 @@ export default function Timeline() {
               </div>
 
               {/* Timeline Connector Dot */}
-              <div className="absolute -left-[31px] sm:-left-[47px] top-2 w-4 h-4 rounded-full bg-[#090A0F] border-2 border-emerald-400 group-hover:bg-emerald-400 transition-colors shadow-md shadow-emerald-500/50" />
+              <div className="absolute -left-[33px] sm:-left-[49px] top-2 w-4 h-4 rounded-full bg-[#090A0F] border-2 border-emerald-400 group-hover:bg-emerald-400 transition-colors shadow-md shadow-emerald-500/50" />
 
               {/* Milestone Card */}
               <div className="p-6 rounded-2xl bg-[#10141F] border border-white/10 group-hover:border-emerald-500/30 transition-all shadow-xl space-y-4">

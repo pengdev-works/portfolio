@@ -430,3 +430,89 @@ html:not(.dark) .avatar-card-bg {
   border-color: rgba(16, 185, 129, 0.4) !important;
   box-shadow: 0 2px 12px rgba(16, 185, 129, 0.12);
 }
+
+/* ── Print Media Styles for Resume ── */
+@media print {
+  @page {
+    margin: 12mm 15mm;
+    size: auto;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+  }
+
+  /* Hide general site elements */
+  header,
+  footer,
+  #main-content,
+  button[aria-label="Scroll to top"],
+  .resume-modal-wrapper > div:first-child,
+  .sticky {
+    display: none !important;
+  }
+
+  .resume-modal-wrapper {
+    position: static !important;
+    padding: 0 !important;
+    display: block !important;
+    background: transparent !important;
+    overflow: visible !important;
+  }
+
+  .modal-container {
+    max-width: 100% !important;
+    max-height: none !important;
+    box-shadow: none !important;
+    border: none !important;
+    background: #ffffff !important;
+    color: #0f172a !important;
+    overflow: visible !important;
+    position: static !important;
+  }
+
+  .resume-printable-sheet {
+    padding: 0 !important;
+    color: #0f172a !important;
+  }
+
+  /* Color adjustments for print */
+  .resume-printable-sheet * {
+    color: #0f172a !important;
+    text-shadow: none !important;
+  }
+
+  .resume-printable-sheet .text-white {
+    color: #020617 !important;
+  }
+
+  .resume-printable-sheet .text-emerald-400,
+  .resume-printable-sheet .text-emerald-300 {
+    color: #047857 !important;
+  }
+
+  .resume-printable-sheet .text-slate-300,
+  .resume-printable-sheet .text-slate-400 {
+    color: #334155 !important;
+  }
+
+  .resume-printable-sheet .bg-\[\#10141F\],
+  .resume-printable-sheet .bg-white\/5,
+  .resume-printable-sheet .bg-emerald-500\/10 {
+    background: #f8fafc !important;
+    border-color: #cbd5e1 !important;
+  }
+
+  .resume-printable-sheet .border-white\/10,
+  .resume-printable-sheet .border-white\/5 {
+    border-color: #e2e8f0 !important;
+  }
+
+  /* Hide print actions inside modal */
+  .resume-printable-sheet a[href="/resume.pdf"],
+  .resume-printable-sheet button {
+    display: none !important;
+  }
+}

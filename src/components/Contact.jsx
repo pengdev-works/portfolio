@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, Github, Linkedin, Send, CheckCircle2, MessageSquare, MapPin, AlertCircle } from 'lucide-react';
+import { PhilippinesFlagIcon } from './SvgIcons';
 
 export default function Contact() {
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
@@ -102,8 +103,9 @@ export default function Contact() {
                   <div className="text-xs font-mono text-slate-500 font-semibold uppercase">
                     Location
                   </div>
-                  <div className="text-sm font-medium text-white">
-                    Poblacion, La Paz, Abra, Philippines 🇵🇭
+                  <div className="text-sm font-medium text-white flex items-center gap-2">
+                    <span>Poblacion, La Paz, Abra, Philippines</span>
+                    <PhilippinesFlagIcon className="w-4 h-3 rounded-[2px] flex-shrink-0" />
                   </div>
                 </div>
               </div>

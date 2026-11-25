@@ -1,7 +1,8 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { FolderGit2, Mail, ArrowRight } from 'lucide-react';
+import { FolderGit2, Mail, ArrowRight, FileText } from 'lucide-react';
 import profileImg from '../assets/images/profile-nobg.png';
+import { PhilippinesFlagIcon } from './SvgIcons';
 
 function DotGrid() {
   return (
@@ -21,7 +22,7 @@ function DotGrid() {
   );
 }
 
-export default function Hero() {
+export default function Hero({ onOpenResume }) {
   return (
     <section
       id="home"
@@ -49,7 +50,8 @@ export default function Hero() {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
-              <span>Available for projects • La Paz, Abra, PH 🇵🇭</span>
+              <span>Available for projects • La Paz, Abra, PH</span>
+              <PhilippinesFlagIcon className="w-4 h-3 rounded-[2px] flex-shrink-0" />
             </div>
 
             {/* Headline */}
@@ -68,7 +70,7 @@ export default function Hero() {
             </p>
 
             {/* CTAs */}
-            <div className="flex flex-wrap items-center gap-4 mb-10">
+            <div className="flex flex-wrap items-center gap-3.5 mb-10">
               <motion.a
                 href="#projects"
                 whileHover={{ scale: 1.03 }}
@@ -79,11 +81,22 @@ export default function Hero() {
                 <span>View My Work</span>
               </motion.a>
 
+              <motion.button
+                type="button"
+                onClick={onOpenResume}
+                whileHover={{ scale: 1.03 }}
+                whileTap={{ scale: 0.97 }}
+                className="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 font-semibold text-base border border-emerald-500/30 hover:border-emerald-400 transition-all shadow-sm"
+              >
+                <FileText className="w-5 h-5" />
+                <span>View Resume</span>
+              </motion.button>
+
               <motion.a
                 href="#contact"
                 whileHover={{ scale: 1.03 }}
                 whileTap={{ scale: 0.97 }}
-                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-white font-semibold text-base border border-white/10 hover:border-emerald-500/40 transition-all"
+                className="inline-flex items-center gap-2.5 px-5 py-3.5 rounded-xl bg-white/5 hover:bg-white/10 text-white font-semibold text-base border border-white/10 hover:border-emerald-500/40 transition-all"
               >
                 <Mail className="w-5 h-5 text-emerald-400" />
                 <span>Let's Connect</span>

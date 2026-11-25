@@ -175,49 +175,57 @@ export default function ProjectModal({ project, onClose }) {
             </div>
 
             {/* My Role & Technical Challenges */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-white/10">
-              
-              {/* Role */}
-              <div>
-                <h4 className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold mb-2 flex items-center gap-2">
-                  <ShieldCheck className="w-4 h-4 text-amber-400" />
-                  <span>My Role ({project.role})</span>
-                </h4>
-                <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
-                  {project.roleDetails}
-                </p>
-              </div>
+            {(project.roleDetails || (project.challenges && project.challenges.length > 0)) && (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-white/10">
+                
+                {/* Role */}
+                {project.roleDetails && (
+                  <div>
+                    <h4 className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold mb-2 flex items-center gap-2">
+                      <ShieldCheck className="w-4 h-4 text-amber-400" />
+                      <span>My Role ({project.role})</span>
+                    </h4>
+                    <p className="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                      {project.roleDetails}
+                    </p>
+                  </div>
+                )}
 
-              {/* Challenges */}
-              <div>
-                <h4 className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold mb-2 flex items-center gap-2">
-                  <Cpu className="w-4 h-4 text-emerald-400" />
-                  <span>Technical Challenges</span>
-                </h4>
-                <ul className="space-y-1.5 text-xs text-slate-300">
-                  {project.challenges.map((c, i) => (
-                    <li key={i} className="flex items-start gap-2">
-                      <span className="text-emerald-400 font-mono">•</span>
-                      <span>{c}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+                {/* Challenges */}
+                {project.challenges && project.challenges.length > 0 && (
+                  <div>
+                    <h4 className="text-xs font-mono uppercase tracking-wider text-slate-400 font-bold mb-2 flex items-center gap-2">
+                      <Cpu className="w-4 h-4 text-emerald-400" />
+                      <span>Technical Challenges</span>
+                    </h4>
+                    <ul className="space-y-1.5 text-xs text-slate-300">
+                      {project.challenges.map((c, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <span className="text-emerald-400 font-mono">•</span>
+                          <span>{c}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
 
-            </div>
+              </div>
+            )}
 
             {/* Outcome */}
-            <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-start gap-3">
-              <Award className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
-              <div>
-                <h5 className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider mb-0.5">
-                  Achieved Outcome
-                </h5>
-                <p className="text-xs sm:text-sm text-slate-300">
-                  {project.outcome}
-                </p>
+            {project.outcome && (
+              <div className="p-4 rounded-xl bg-emerald-950/20 border border-emerald-500/30 flex items-start gap-3">
+                <Award className="w-5 h-5 text-emerald-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <h5 className="text-xs font-mono font-bold text-emerald-400 uppercase tracking-wider mb-0.5">
+                    Achieved Outcome
+                  </h5>
+                  <p className="text-xs sm:text-sm text-slate-300">
+                    {project.outcome}
+                  </p>
+                </div>
               </div>
-            </div>
+            )}
 
           </div>
         </motion.div>

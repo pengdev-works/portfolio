@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Menu, X, ArrowUpRight, Sun, Moon } from 'lucide-react';
+import { Menu, X, ArrowUpRight, Sun, Moon, FileText } from 'lucide-react';
 import profileImg from '../assets/images/profile.jpg';
 
 const navLinks = [
@@ -13,7 +13,7 @@ const navLinks = [
   { name: 'Contact', href: '#contact' },
 ];
 
-export default function Navbar({ activeSection, theme, toggleTheme }) {
+export default function Navbar({ activeSection, theme, toggleTheme, onOpenResume }) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -48,7 +48,7 @@ export default function Navbar({ activeSection, theme, toggleTheme }) {
               />
             </div>
             <span className="text-base font-bold tracking-tight text-white group-hover:text-emerald-400 transition-colors">
-              Jhon Christopher<span className="text-emerald-400 font-mono"></span>
+              Jhon Christopher
             </span>
           </a>
 
@@ -72,8 +72,18 @@ export default function Navbar({ activeSection, theme, toggleTheme }) {
             })}
           </nav>
 
-          {/* Desktop Actions (Theme Toggle + CTA) */}
-          <div className="hidden md:flex items-center gap-3">
+          {/* Desktop Actions (Resume + Theme Toggle + CTA) */}
+          <div className="hidden md:flex items-center gap-2.5">
+            {/* View Resume Button */}
+            <button
+              onClick={onOpenResume}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/5 hover:bg-emerald-500/10 text-slate-300 hover:text-emerald-400 border border-white/10 hover:border-emerald-500/30 text-sm font-medium transition-all"
+              title="View Curriculum Vitae / Resume"
+            >
+              <FileText className="w-4 h-4 text-emerald-400" />
+              <span>Resume</span>
+            </button>
+
             {/* Theme Toggle Button */}
             <button
               onClick={toggleTheme}
@@ -139,11 +149,22 @@ export default function Navbar({ activeSection, theme, toggleTheme }) {
                   key={link.name}
                   href={link.href}
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-4 py-2.5 rounded-lg text-base font-medium text-slate-300 hover:text-white hover:bg-emerald-500/10 hover:text-emerald-400 transition-colors"
+                  className="px-4 py-2.5 rounded-lg text-base font-medium text-slate-300 hover:bg-emerald-500/10 hover:text-emerald-400 transition-colors"
                 >
                   {link.name}
                 </a>
               ))}
+
+              <button
+                onClick={() => {
+                  setMobileMenuOpen(false);
+                  onOpenResume();
+                }}
+                className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-white/5 hover:bg-white/10 text-emerald-400 font-semibold text-sm border border-emerald-500/20 transition-colors"
+              >
+                <FileText className="w-4 h-4" />
+                <span>View Resume</span>
+              </button>
 
               <a
                 href="#contact"
