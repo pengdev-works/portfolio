@@ -29,22 +29,55 @@ if (fs.existsSync(DIST_DIR)) {
 }
 
 let dbReady = false;
+let initPromise = null;
 
-function requireDb(req, res, next) {
+async function ensureDbInitialized() {
+  if (dbReady) return true;
+  if (!process.env.DATABASE_URL) return false;
+  if (!initPromise) {
+    initPromise = initDatabase()
+      .then((ok) => {
+        dbReady = ok;
+        return ok;
+      })
+      .catch((err) => {
+        initPromise = null;
+        throw err;
+      });
+  }
+  return initPromise;
+}
+
+async function requireDb(req, res, next) {
   const db = getPool();
-  if (!db || !dbReady) {
+  if (!db) {
     return res.status(200).json({
       success: false,
       connected: false,
-      message: 'Neon PostgreSQL is not connected. Add DATABASE_URL to your .env file.',
+      message: 'Neon PostgreSQL is not connected. Add DATABASE_URL to your environment variables.',
     });
   }
-  req.db = db;
-  next();
+  try {
+    const ready = await ensureDbInitialized();
+    if (!ready) {
+      return res.status(200).json({
+        success: false,
+        connected: false,
+        message: 'Neon PostgreSQL is not connected.',
+      });
+    }
+    req.db = db;
+    next();
+  } catch (err) {
+    return res.status(500).json({ success: false, message: err.message });
+  }
 }
 
 // ── Health ──
 app.get('/api/health', async (req, res) => {
+  try {
+    await ensureDbInitialized();
+  } catch {}
   res.json({
     ok: true,
     database: dbReady ? 'neon-postgresql' : 'disconnected',
@@ -419,15 +452,16 @@ app.use((req, res, next) => {
   next();
 });
 
-initDatabase()
-  .then((connected) => {
-    dbReady = connected;
-  })
-  .catch((err) => {
-    console.error('❌ Neon PostgreSQL init error:', err.message);
-  })
-  .finally(() => {
-    app.listen(PORT, () => {
-      console.log(`🚀 Portfolio API Server listening on http://localhost:${PORT}`);
+if (!process.env.VERCEL) {
+  ensureDbInitialized()
+    .catch((err) => {
+      console.error('❌ Neon PostgreSQL init error:', err.message);
+    })
+    .finally(() => {
+      app.listen(PORT, () => {
+        console.log(`🚀 Portfolio API Server listening on http://localhost:${PORT}`);
+      });
     });
-  });
+}
+
+export default app;
