@@ -5,11 +5,11 @@ import ProjectModal from './ProjectModal';
 import { FolderGit2, Star } from 'lucide-react';
 import { projectsData } from '../data/projects';
 
-export default function Projects() {
+export default function Projects({ projects: propProjects }) {
   const [activeFilter, setActiveFilter] = useState('All');
   const [selectedProject, setSelectedProject] = useState(null);
 
-  const projects = projectsData;
+  const projects = propProjects || projectsData;
 
   const distinctCategories = Array.from(
     new Set(projects.map((p) => p.category).filter(Boolean))

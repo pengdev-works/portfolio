@@ -2,8 +2,11 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Mail, Github, Linkedin, Send, CheckCircle2, MessageSquare, MapPin, AlertCircle } from 'lucide-react';
 import { PhilippinesFlagIcon } from './SvgIcons';
+import { addMessage } from '../utils/portfolioStore';
 
-export default function Contact() {
+export default function Contact({ profile }) {
+  const contactEmail = profile?.email || 'topelparagas@gmail.com';
+  const contactLocation = profile?.location || 'Poblacion, La Paz, Abra, Philippines';
   const [formData, setFormData] = useState({ name: '', email: '', message: '' });
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -15,6 +18,13 @@ export default function Contact() {
 
     setLoading(true);
     setErrorMsg('');
+
+    // Save to Neon PostgreSQL / Admin Messages Inbox
+    await addMessage({
+      name: formData.name,
+      email: formData.email,
+      message: formData.message,
+    });
 
     try {
       const response = await fetch('https://api.web3forms.com/submit', {
@@ -87,10 +97,10 @@ export default function Contact() {
                     Direct Email
                   </div>
                   <a
-                    href="mailto:topelparagas@gmail.com"
+                    href={`mailto:${contactEmail}`}
                     className="text-sm font-mono font-medium text-white hover:text-emerald-400 transition-colors"
                   >
-                    topelparagas@gmail.com
+                    {contactEmail}
                   </a>
                 </div>
               </div>
@@ -104,7 +114,7 @@ export default function Contact() {
                     Location
                   </div>
                   <div className="text-sm font-medium text-white flex items-center gap-2">
-                    <span>Poblacion, La Paz, Abra, Philippines</span>
+                    <span>{contactLocation}</span>
                     <PhilippinesFlagIcon className="w-4 h-3 rounded-[2px] flex-shrink-0" />
                   </div>
                 </div>

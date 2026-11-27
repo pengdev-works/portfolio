@@ -7,23 +7,36 @@ import Hero from './components/Hero';
 import About from './components/About';
 import Skills from './components/Skills';
 import Projects from './components/Projects';
+import Credentials from './components/Credentials';
 import Services from './components/Services';
 import Timeline from './components/Timeline';
 import Process from './components/Process';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import ResumeModal from './components/ResumeModal';
+import AdminLogin from './components/admin/AdminLogin';
+import AdminDashboard from './components/admin/AdminDashboard';
+import { getPortfolioState, isAdminLoggedIn, fetchPortfolioFromServer } from './utils/portfolioStore';
 
 const SECTION_IDS = [
   'home', 'about', 'projects', 'skills',
-  'journey', 'services', 'process', 'contact',
+  'journey', 'credentials', 'services', 'process', 'contact',
 ];
 
+function checkIsAdminPath() {
+  return window.location.pathname.replace(/\/+$/, '') === '/admin';
+}
+
 export default function App() {
-  const [isLoading, setIsLoading] = useState(true);
+  const [isLoading, setIsLoading] = useState(() => !checkIsAdminPath());
   const [activeSection, setActiveSection] = useState('home');
   const [showScrollTop, setShowScrollTop] = useState(false);
   const [isResumeOpen, setIsResumeOpen] = useState(false);
+
+  // Separate /admin path routing
+  const [isAdminRoute, setIsAdminRoute] = useState(() => checkIsAdminPath());
+  const [isAuthenticated, setIsAuthenticated] = useState(() => isAdminLoggedIn());
+  const [portfolio, setPortfolio] = useState(() => getPortfolioState());
 
   // Theme state management (default to dark mode)
   const [theme, setTheme] = useState(() => {
@@ -35,19 +48,51 @@ export default function App() {
     return 'dark';
   });
 
+  // Load live data from Neon PostgreSQL & listen to store updates / browser navigation
+  useEffect(() => {
+    fetchPortfolioFromServer().then((res) => {
+      if (res?.data) setPortfolio(res.data);
+    });
+
+    const syncStore = () => setPortfolio(getPortfolioState());
+    const syncRoute = () => {
+      setIsAdminRoute(checkIsAdminPath());
+      fetchPortfolioFromServer().then((res) => {
+        if (res?.data) setPortfolio(res.data);
+      });
+    };
+
+    window.addEventListener('portfolio-store-updated', syncStore);
+    window.addEventListener('storage', syncStore);
+    window.addEventListener('popstate', syncRoute);
+
+    return () => {
+      window.removeEventListener('portfolio-store-updated', syncStore);
+      window.removeEventListener('storage', syncStore);
+      window.removeEventListener('popstate', syncRoute);
+    };
+  }, []);
+
+  const navigateToPortfolio = () => {
+    window.history.pushState(null, '', '/');
+    setIsAdminRoute(false);
+    setPortfolio(getPortfolioState());
+    window.scrollTo(0, 0);
+  };
+
   // Prevent automatic browser scroll jumping on reload
   useEffect(() => {
     if ('scrollRestoration' in window.history) {
       window.history.scrollRestoration = 'manual';
     }
-    if (!window.location.hash || window.location.hash === '#home') {
+    if (!isAdminRoute && (!window.location.hash || window.location.hash === '#home')) {
       window.scrollTo(0, 0);
     }
-  }, []);
+  }, [isAdminRoute]);
 
   // Lock body scroll while preloader is active
   useEffect(() => {
-    if (isLoading) {
+    if (isLoading && !isAdminRoute) {
       document.body.style.overflow = 'hidden';
       window.scrollTo(0, 0);
     } else {
@@ -56,7 +101,7 @@ export default function App() {
     return () => {
       document.body.style.overflow = '';
     };
-  }, [isLoading]);
+  }, [isLoading, isAdminRoute]);
 
   // Apply theme class to <html>
   useEffect(() => {
@@ -77,6 +122,8 @@ export default function App() {
 
   // Scroll Spy & Back-to-Top
   useEffect(() => {
+    if (isAdminRoute) return;
+
     const handleScroll = () => {
       const scrollPosition = window.scrollY + 200;
       setShowScrollTop(window.scrollY > 600);
@@ -95,9 +142,27 @@ export default function App() {
 
     window.addEventListener('scroll', handleScroll, { passive: true });
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isAdminRoute]);
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
+
+  // Render dedicated /admin path
+  if (isAdminRoute) {
+    if (!isAuthenticated) {
+      return (
+        <AdminLogin
+          onSuccess={() => setIsAuthenticated(true)}
+          onBackToSite={navigateToPortfolio}
+        />
+      );
+    }
+    return (
+      <AdminDashboard
+        onBackToSite={navigateToPortfolio}
+        onLogout={() => setIsAuthenticated(false)}
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-[#090A0F] text-slate-200 antialiased overflow-x-hidden transition-colors duration-300">
@@ -119,17 +184,18 @@ export default function App() {
 
       {/* Page Sections */}
       <main id="main-content">
-        <Hero onOpenResume={() => setIsResumeOpen(true)} />
-        <About onOpenResume={() => setIsResumeOpen(true)} />
-        <Projects />
-        <Skills />
+        <Hero profile={portfolio.profile} onOpenResume={() => setIsResumeOpen(true)} />
+        <About about={portfolio.about} profile={portfolio.profile} onOpenResume={() => setIsResumeOpen(true)} />
+        <Projects projects={portfolio.projects} />
+        <Skills skills={portfolio.skills} />
         <Timeline />
+        <Credentials certificates={portfolio.certificates} awards={portfolio.awards} />
         <Services />
         <Process />
-        <Contact />
+        <Contact profile={portfolio.profile} />
       </main>
 
-      <Footer onOpenResume={() => setIsResumeOpen(true)} />
+      <Footer profile={portfolio.profile} onOpenResume={() => setIsResumeOpen(true)} />
 
       {/* Resume Modal */}
       <ResumeModal

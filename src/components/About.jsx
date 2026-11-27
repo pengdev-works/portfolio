@@ -81,7 +81,15 @@ const corePillars = [
   },
 ];
 
-export default function About({ onOpenResume }) {
+export default function About({ about, profile, onOpenResume }) {
+  const fullName = profile?.fullName || 'Jhon Christopher Paragas';
+  const handle = profile?.handle || '@pengzzz';
+  const role = profile?.role || 'Full-Stack Developer & System Builder';
+  const location = profile?.location || 'Poblacion, La Paz, Abra, Philippines';
+  const statsList = (about?.stats || stats).map((s, idx) => ({
+    ...s,
+    icon: stats[idx]?.icon || FolderGit2,
+  }));
   return (
     <section id="about" className="py-24 relative bg-[#090A0F] border-t border-white/5">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -93,10 +101,11 @@ export default function About({ onOpenResume }) {
             <span>About The Engineer</span>
           </div>
           <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold text-white tracking-tight mb-4">
-            Turning complex requirements into <span className="text-gradient-emerald">functional software.</span>
+            {about?.sectionHeadlinePrefix || 'Turning complex requirements into'}{' '}
+            <span className="text-gradient-emerald">{about?.sectionHeadlineHighlight || 'functional software.'}</span>
           </h2>
           <p className="text-slate-400 text-base max-w-2xl">
-            Full-stack developer focused on building reliable, scalable web applications and practical management systems.
+            {about?.sectionSubtitle || 'Full-stack developer focused on building reliable, scalable web applications and practical management systems.'}
           </p>
         </div>
 
@@ -125,14 +134,14 @@ export default function About({ onOpenResume }) {
             {/* Profile Meta Info */}
             <div className="mt-5 space-y-2 text-center lg:text-left">
               <h3 className="text-xl font-bold text-white tracking-tight">
-                Jhon Christopher Paragas
+                {fullName}
               </h3>
               <p className="text-xs font-mono text-emerald-400 font-semibold">
-                @pengzzz · Full-Stack Developer & System Builder
+                {handle} · {role}
               </p>
               <div className="flex items-center justify-center lg:justify-start gap-2 text-xs font-mono text-slate-400">
                 <MapPin className="w-3.5 h-3.5 text-emerald-400 flex-shrink-0" />
-                <span>Poblacion, La Paz, Abra, Philippines</span>
+                <span>{location}</span>
                 <PhilippinesFlagIcon className="w-4 h-3 rounded-[2px] flex-shrink-0" />
               </div>
 
@@ -159,22 +168,22 @@ export default function About({ onOpenResume }) {
             className="lg:col-span-7 space-y-6 text-slate-300 text-base sm:text-lg leading-relaxed"
           >
             <p className="font-semibold text-slate-100 text-xl leading-snug">
-              I'm <span className="text-emerald-400">Jhon Christopher Paragas</span>, a Filipino student full-stack developer with a passion for engineering integrated web applications, custom management systems, and practical digital solutions.
+              {about?.leadParagraph || `I'm ${fullName}, a Filipino student full-stack developer with a passion for engineering integrated web applications, custom management systems, and practical digital solutions.`}
             </p>
 
             <p className="text-sm sm:text-base">
-              My craft sits at the intersection of robust software architecture and intuitive frontend design. Rather than creating static landing pages, I focus on full-stack application development—connecting responsive React interfaces with Node.js/Express REST APIs, authentication pipelines, and optimized PostgreSQL/MySQL relational databases.
+              {about?.paragraph2 || 'My craft sits at the intersection of robust software architecture and intuitive frontend design. Rather than creating static landing pages, I focus on full-stack application development—connecting responsive React interfaces with Node.js/Express REST APIs, authentication pipelines, and optimized PostgreSQL/MySQL relational databases.'}
             </p>
 
             <p className="text-sm sm:text-base text-slate-300">
-              My development journey spans a continuous progression: from mastering programming fundamentals and web applications in 2024, to engineering complex management systems with automated logic in 2025, and focusing on full-stack architecture, cloud databases, deployment, and capstone platforms like ABRAVENTURE in 2026.
+              {about?.paragraph3 || 'My development journey spans a continuous progression: from mastering programming fundamentals and web applications in 2024, to engineering complex management systems with automated logic in 2025, and focusing on full-stack architecture, cloud databases, deployment, and capstone platforms like ABRAVENTURE in 2026.'}
             </p>
 
             {/* Quoted Positioning Statement */}
             <div className="relative p-6 rounded-xl bg-gradient-to-r from-emerald-950/40 to-slate-900/60 border border-emerald-500/20 shadow-inner overflow-hidden my-6">
               <div className="absolute top-3 left-4 text-5xl font-serif text-emerald-500/20 leading-none select-none">"</div>
               <p className="relative text-emerald-300 font-mono text-sm sm:text-base italic leading-relaxed pl-4">
-                I enjoy turning ideas into functional systems. From tourism platforms like ABRAVENTURE to management systems, I focus on building applications that are useful, scalable, and easy to use.
+                {about?.quote || 'I enjoy turning ideas into functional systems. From tourism platforms like ABRAVENTURE to management systems, I focus on building applications that are useful, scalable, and easy to use.'}
               </p>
             </div>
 
@@ -206,7 +215,7 @@ export default function About({ onOpenResume }) {
 
         {/* Animated Statistics Grid Aligned with Portfolio */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 sm:gap-6 pt-10 border-t border-white/10">
-          {stats.map((stat, idx) => {
+          {statsList.map((stat, idx) => {
             const StatIcon = stat.icon;
 
             return (

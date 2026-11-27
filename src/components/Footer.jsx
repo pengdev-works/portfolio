@@ -3,7 +3,11 @@ import { ArrowUp, Github, Mail } from 'lucide-react';
 import profileImg from '../assets/images/profile.jpg';
 import { PhilippinesFlagIcon } from './SvgIcons';
 
-export default function Footer({ onOpenResume }) {
+export default function Footer({ profile, onOpenResume }) {
+  const fullName = profile?.fullName || 'Jhon Christopher Paragas';
+  const handle = profile?.handle || '(pengzzz)';
+  const location = profile?.location || 'La Paz, Abra, Philippines';
+  const email = profile?.email || 'topelparagas@gmail.com';
   const scrollToTop = () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
@@ -24,10 +28,10 @@ export default function Footer({ onOpenResume }) {
             </div>
             <div>
               <span className="text-base font-bold text-white tracking-tight">
-                Jhon Christopher Paragas<span className="text-emerald-400 font-mono"> (pengzzz)</span>
+                {fullName}<span className="text-emerald-400 font-mono"> {handle}</span>
               </span>
               <p className="text-xs text-slate-500 font-mono flex items-center gap-1.5">
-                <span>Full-Stack Developer · La Paz, Abra, Philippines</span>
+                <span>Full-Stack Developer · {location}</span>
                 <PhilippinesFlagIcon className="w-3.5 h-2.5 rounded-[2px] flex-shrink-0" />
               </p>
             </div>
@@ -68,7 +72,7 @@ export default function Footer({ onOpenResume }) {
               <Github className="w-4 h-4" />
             </a>
             <a
-              href="mailto:topelparagas@gmail.com"
+              href={`mailto:${email}`}
               className="p-2 rounded-lg bg-white/5 hover:bg-emerald-500/10 text-slate-300 hover:text-emerald-400 border border-white/10 transition-colors"
               title="Send Email"
             >

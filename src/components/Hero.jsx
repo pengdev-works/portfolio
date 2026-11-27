@@ -22,7 +22,11 @@ function DotGrid() {
   );
 }
 
-export default function Hero({ onOpenResume }) {
+export default function Hero({ profile, onOpenResume }) {
+  const fullName = profile?.fullName || 'Jhon Christopher Paragas';
+  const shortName = profile?.shortName || 'Jhon Christopher';
+  const availability = profile?.availabilityText || 'Available for projects • La Paz, Abra, PH';
+  const stack = profile?.coreStack || ['React', 'Node.js', 'Express', 'PostgreSQL', 'Tailwind CSS', 'Vercel'];
   return (
     <section
       id="home"
@@ -50,23 +54,25 @@ export default function Hero({ onOpenResume }) {
                 <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
               </span>
-              <span>Available for projects • La Paz, Abra, PH</span>
+              <span>{availability}</span>
               <PhilippinesFlagIcon className="w-4 h-3 rounded-[2px] flex-shrink-0" />
             </div>
 
             {/* Headline */}
             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white tracking-tight leading-[1.08] mb-5">
-              Building digital{' '}
-              <br className="hidden sm:block" />
-              experiences that{' '}
+              {profile?.heroHeadlinePrefix || 'Building digital experiences that'}{' '}
               <span className="text-gradient-emerald">
-                solve real problems.
+                {profile?.heroHeadlineHighlight || 'solve real problems.'}
               </span>
             </h1>
 
             {/* Description */}
             <p className="text-base sm:text-lg text-slate-300 leading-relaxed max-w-lg mb-8">
-              I'm <strong className="text-white">Jhon Christopher Paragas</strong>, a full-stack developer building modern web applications, integrated tourism platforms (ABRAVENTURE), and practical digital solutions.
+              {profile?.heroDescription || (
+                <>
+                  I'm <strong className="text-white">{fullName}</strong>, a full-stack developer building modern web applications, integrated tourism platforms (ABRAVENTURE), and practical digital solutions.
+                </>
+              )}
             </p>
 
             {/* CTAs */}
@@ -107,7 +113,7 @@ export default function Hero({ onOpenResume }) {
             <div className="flex flex-wrap items-center gap-3 text-xs font-mono pt-4 border-t border-white/8 w-full max-w-lg">
               <span className="text-slate-500 font-semibold">Core Stack:</span>
               <div className="flex flex-wrap gap-2 text-slate-300">
-                {['React', 'Node.js', 'Express', 'PostgreSQL', 'Tailwind CSS', 'Vercel'].map((tech) => (
+                {stack.map((tech) => (
                   <span
                     key={tech}
                     className="px-2 py-0.5 rounded bg-white/5 border border-white/10 hover:border-emerald-500/30 hover:text-emerald-300 transition-colors cursor-default"
@@ -157,7 +163,7 @@ export default function Hero({ onOpenResume }) {
               >
                 <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
                 <span className="text-xs font-mono text-slate-200 font-semibold">
-                  Jhon Christopher · Full-Stack Dev
+                  {shortName} · Full-Stack Dev
                 </span>
               </motion.div>
             </div>

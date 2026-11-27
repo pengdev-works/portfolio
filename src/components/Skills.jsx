@@ -2,12 +2,13 @@ import React, { useRef, useState } from 'react';
 import { Cpu } from 'lucide-react';
 import { skillsData } from '../data/skills';
 
-export default function Skills() {
+export default function Skills({ skills: propSkills }) {
   const [mouseShift, setMouseShift] = useState(0);
   const marqueeContainerRef = useRef(null);
 
-  // Extract ONLY the exact skills from skillsData
-  const allSkills = skillsData.flatMap((group) =>
+  // Extract skills from store or default skillsData
+  const sourceSkills = propSkills || skillsData;
+  const allSkills = sourceSkills.flatMap((group) =>
     group.skills.map((skill) => ({
       name: skill.name.toUpperCase(),
       originalName: skill.name,
