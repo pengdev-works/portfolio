@@ -35,6 +35,8 @@ CREATE TABLE IF NOT EXISTS certificates (
   issuer TEXT NOT NULL,
   date TEXT DEFAULT '',
   credential_url TEXT DEFAULT '',
+  file_data TEXT DEFAULT '',
+  file_name TEXT DEFAULT '',
   description TEXT DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -44,6 +46,8 @@ CREATE TABLE IF NOT EXISTS awards (
   title TEXT NOT NULL,
   organization TEXT NOT NULL,
   date TEXT DEFAULT '',
+  file_data TEXT DEFAULT '',
+  file_name TEXT DEFAULT '',
   description TEXT DEFAULT '',
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

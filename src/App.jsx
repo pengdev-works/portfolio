@@ -36,17 +36,25 @@ export default function App() {
   // Separate /admin path routing
   const [isAdminRoute, setIsAdminRoute] = useState(() => checkIsAdminPath());
   const [isAuthenticated, setIsAuthenticated] = useState(() => isAdminLoggedIn());
+  const [adminAlert, setAdminAlert] = useState('');
   const [portfolio, setPortfolio] = useState(() => getPortfolioState());
 
-  // Theme state management (default to dark mode)
-  const [theme, setTheme] = useState(() => {
-    const saved = localStorage.getItem('theme');
-    if (saved) return saved;
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-      return 'light';
+  // Light / Dark theme state (defaults to light Gray & White)
+  const [theme, setTheme] = useState(() => localStorage.getItem('theme') || 'light');
+
+  useEffect(() => {
+    const root = document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+      root.classList.remove('light');
+    } else {
+      root.classList.remove('dark');
+      root.classList.add('light');
     }
-    return 'dark';
-  });
+    localStorage.setItem('theme', theme);
+  }, [theme]);
+
+  const toggleTheme = () => setTheme((prev) => (prev === 'light' ? 'dark' : 'light'));
 
   // Load live data from Neon PostgreSQL & listen to store updates / browser navigation
   useEffect(() => {
@@ -103,23 +111,6 @@ export default function App() {
     };
   }, [isLoading, isAdminRoute]);
 
-  // Apply theme class to <html>
-  useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-      root.classList.remove('light');
-    } else {
-      root.classList.remove('dark');
-      root.classList.add('light');
-    }
-    localStorage.setItem('theme', theme);
-  }, [theme]);
-
-  const toggleTheme = () => {
-    setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
-
   // Scroll Spy & Back-to-Top
   useEffect(() => {
     if (isAdminRoute) return;
@@ -146,27 +137,37 @@ export default function App() {
 
   const scrollToTop = () => window.scrollTo({ top: 0, behavior: 'smooth' });
 
-  // Render dedicated /admin path
   if (isAdminRoute) {
     if (!isAuthenticated) {
       return (
         <AdminLogin
-          onSuccess={() => setIsAuthenticated(true)}
+          notice={adminAlert}
+          onClearNotice={() => setAdminAlert('')}
+          onSuccess={() => {
+            setAdminAlert('Signed in successfully. Welcome back!');
+            setIsAuthenticated(true);
+          }}
           onBackToSite={navigateToPortfolio}
         />
       );
     }
     return (
       <AdminDashboard
+        theme={theme}
+        toggleTheme={toggleTheme}
+        initialNotice={adminAlert}
+        onClearNotice={() => setAdminAlert('')}
         onBackToSite={navigateToPortfolio}
-        onLogout={() => setIsAuthenticated(false)}
+        onLogout={() => {
+          setAdminAlert('You have been logged out safely.');
+          setIsAuthenticated(false);
+        }}
       />
     );
   }
 
   return (
-    <div className="min-h-screen bg-[#090A0F] text-slate-200 antialiased overflow-x-hidden transition-colors duration-300">
-
+    <div className="min-h-screen bg-white text-zinc-900 antialiased overflow-x-hidden">
       {/* Initial Preloader */}
       <AnimatePresence mode="wait">
         {isLoading && (
@@ -174,7 +175,7 @@ export default function App() {
         )}
       </AnimatePresence>
 
-      {/* Navbar */}
+      {/* Sticky Navigation */}
       <Navbar
         activeSection={activeSection}
         theme={theme}
@@ -214,7 +215,7 @@ export default function App() {
             transition={{ duration: 0.2 }}
             onClick={scrollToTop}
             aria-label="Scroll to top"
-            className="fixed bottom-6 right-6 z-50 p-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 shadow-2xl shadow-emerald-500/30 transition-colors"
+            className="fixed bottom-6 right-6 z-50 p-3 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white shadow-lg shadow-zinc-900/15 transition-colors cursor-pointer"
           >
             <ArrowUp className="w-5 h-5" />
           </motion.button>

@@ -22,7 +22,7 @@ const app = express();
 const PORT = process.env.PORT || 5000;
 
 app.use(cors());
-app.use(express.json({ limit: '5mb' }));
+app.use(express.json({ limit: '25mb' }));
 
 if (fs.existsSync(DIST_DIR)) {
   app.use(express.static(DIST_DIR));
@@ -33,8 +33,9 @@ let dbReady = false;
 function requireDb(req, res, next) {
   const db = getPool();
   if (!db || !dbReady) {
-    return res.status(503).json({
+    return res.status(200).json({
       success: false,
+      connected: false,
       message: 'Neon PostgreSQL is not connected. Add DATABASE_URL to your .env file.',
     });
   }
@@ -251,9 +252,18 @@ app.post('/api/admin/certificates', requireAdmin, requireDb, async (req, res) =>
     const c = req.body;
     const id = c.id || `cert-${Date.now()}`;
     const result = await req.db.query(
-      `INSERT INTO certificates (id, title, issuer, date, credential_url, description)
-       VALUES ($1,$2,$3,$4,$5,$6) RETURNING *`,
-      [id, c.title, c.issuer, c.date || '', c.credentialUrl || '', c.description || '']
+      `INSERT INTO certificates (id, title, issuer, date, credential_url, file_data, file_name, description)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING *`,
+      [
+        id,
+        c.title,
+        c.issuer,
+        c.date || '',
+        c.credentialUrl || '',
+        c.fileData || '',
+        c.fileName || '',
+        c.description || '',
+      ]
     );
     res.status(201).json({ success: true, data: mapCertificateRow(result.rows[0]) });
   } catch (err) {
@@ -265,9 +275,18 @@ app.put('/api/admin/certificates/:id', requireAdmin, requireDb, async (req, res)
   try {
     const c = req.body;
     const result = await req.db.query(
-      `UPDATE certificates SET title=$2, issuer=$3, date=$4, credential_url=$5, description=$6
+      `UPDATE certificates SET title=$2, issuer=$3, date=$4, credential_url=$5, file_data=$6, file_name=$7, description=$8
        WHERE id=$1 RETURNING *`,
-      [req.params.id, c.title, c.issuer, c.date || '', c.credentialUrl || '', c.description || '']
+      [
+        req.params.id,
+        c.title,
+        c.issuer,
+        c.date || '',
+        c.credentialUrl || '',
+        c.fileData || '',
+        c.fileName || '',
+        c.description || '',
+      ]
     );
     res.json({ success: true, data: mapCertificateRow(result.rows[0]) });
   } catch (err) {
@@ -290,9 +309,9 @@ app.post('/api/admin/awards', requireAdmin, requireDb, async (req, res) => {
     const a = req.body;
     const id = a.id || `award-${Date.now()}`;
     const result = await req.db.query(
-      `INSERT INTO awards (id, title, organization, date, description)
-       VALUES ($1,$2,$3,$4,$5) RETURNING *`,
-      [id, a.title, a.organization, a.date || '', a.description || '']
+      `INSERT INTO awards (id, title, organization, date, file_data, file_name, description)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+      [id, a.title, a.organization, a.date || '', a.fileData || '', a.fileName || '', a.description || '']
     );
     res.status(201).json({ success: true, data: mapAwardRow(result.rows[0]) });
   } catch (err) {
@@ -304,9 +323,9 @@ app.put('/api/admin/awards/:id', requireAdmin, requireDb, async (req, res) => {
   try {
     const a = req.body;
     const result = await req.db.query(
-      `UPDATE awards SET title=$2, organization=$3, date=$4, description=$5
+      `UPDATE awards SET title=$2, organization=$3, date=$4, file_data=$5, file_name=$6, description=$7
        WHERE id=$1 RETURNING *`,
-      [req.params.id, a.title, a.organization, a.date || '', a.description || '']
+      [req.params.id, a.title, a.organization, a.date || '', a.fileData || '', a.fileName || '', a.description || '']
     );
     res.json({ success: true, data: mapAwardRow(result.rows[0]) });
   } catch (err) {

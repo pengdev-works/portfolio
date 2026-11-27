@@ -2,6 +2,7 @@ import { projectsData as defaultProjects } from '../data/projects';
 import { skillsData as defaultSkills } from '../data/skills';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
+let isServerDbConnected = false;
 
 const STORAGE_KEYS = {
   PROFILE: 'portfolio_data_profile',
@@ -134,9 +135,13 @@ function getAuthHeaders() {
 export async function fetchPortfolioFromServer() {
   try {
     const res = await fetch(`${API_BASE}/api/portfolio`);
-    if (!res.ok) return { connected: false, data: getPortfolioState() };
+    if (!res.ok) {
+      isServerDbConnected = false;
+      return { connected: false, data: getPortfolioState() };
+    }
     const json = await res.json();
     if (json.success && json.data) {
+      isServerDbConnected = true;
       writeItem(STORAGE_KEYS.PROFILE, json.data.profile);
       writeItem(STORAGE_KEYS.ABOUT, json.data.about);
       writeItem(STORAGE_KEYS.PROJECTS, json.data.projects);
@@ -146,15 +151,22 @@ export async function fetchPortfolioFromServer() {
       return { connected: true, data: { ...json.data, messages: readItem(STORAGE_KEYS.MESSAGES, []) } };
     }
   } catch {}
+  isServerDbConnected = false;
   return { connected: false, data: getPortfolioState() };
 }
 
 export async function checkServerHealth() {
   try {
     const res = await fetch(`${API_BASE}/api/health`);
-    if (!res.ok) return { ok: false, database: 'offline' };
-    return await res.json();
+    if (!res.ok) {
+      isServerDbConnected = false;
+      return { ok: false, database: 'offline' };
+    }
+    const json = await res.json();
+    isServerDbConnected = json?.database === 'neon-postgresql';
+    return json;
   } catch {
+    isServerDbConnected = false;
     return { ok: false, database: 'offline' };
   }
 }
@@ -194,6 +206,7 @@ export function logoutAdmin() {
 // ── Profile, About, Skills ──
 export async function saveProfile(profile) {
   writeItem(STORAGE_KEYS.PROFILE, profile);
+  if (!isServerDbConnected) return;
   try {
     await fetch(`${API_BASE}/api/admin/profile`, {
       method: 'PUT',
@@ -205,6 +218,7 @@ export async function saveProfile(profile) {
 
 export async function saveAbout(about) {
   writeItem(STORAGE_KEYS.ABOUT, about);
+  if (!isServerDbConnected) return;
   try {
     await fetch(`${API_BASE}/api/admin/about`, {
       method: 'PUT',
@@ -216,6 +230,7 @@ export async function saveAbout(about) {
 
 export async function saveSkills(skills) {
   writeItem(STORAGE_KEYS.SKILLS, skills);
+  if (!isServerDbConnected) return;
   try {
     await fetch(`${API_BASE}/api/admin/skills`, {
       method: 'PUT',
@@ -232,6 +247,7 @@ export async function upsertProject(project, isEdit) {
     ? current.map((p) => (p.id === project.id ? project : p))
     : [project, ...current];
   writeItem(STORAGE_KEYS.PROJECTS, next);
+  if (!isServerDbConnected) return;
 
   try {
     const url = isEdit ? `${API_BASE}/api/admin/projects/${project.id}` : `${API_BASE}/api/admin/projects`;
@@ -246,6 +262,7 @@ export async function upsertProject(project, isEdit) {
 export async function deleteProject(id) {
   const current = readItem(STORAGE_KEYS.PROJECTS, defaultProjects);
   writeItem(STORAGE_KEYS.PROJECTS, current.filter((p) => p.id !== id));
+  if (!isServerDbConnected) return;
   try {
     await fetch(`${API_BASE}/api/admin/projects/${id}`, {
       method: 'DELETE',
@@ -261,6 +278,7 @@ export async function upsertCertificate(cert, isEdit) {
     ? current.map((c) => (c.id === cert.id ? cert : c))
     : [cert, ...current];
   writeItem(STORAGE_KEYS.CERTIFICATES, next);
+  if (!isServerDbConnected) return;
 
   try {
     const url = isEdit ? `${API_BASE}/api/admin/certificates/${cert.id}` : `${API_BASE}/api/admin/certificates`;
@@ -275,6 +293,7 @@ export async function upsertCertificate(cert, isEdit) {
 export async function deleteCertificate(id) {
   const current = readItem(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
   writeItem(STORAGE_KEYS.CERTIFICATES, current.filter((c) => c.id !== id));
+  if (!isServerDbConnected) return;
   try {
     await fetch(`${API_BASE}/api/admin/certificates/${id}`, {
       method: 'DELETE',
@@ -290,6 +309,7 @@ export async function upsertAward(award, isEdit) {
     ? current.map((a) => (a.id === award.id ? award : a))
     : [award, ...current];
   writeItem(STORAGE_KEYS.AWARDS, next);
+  if (!isServerDbConnected) return;
 
   try {
     const url = isEdit ? `${API_BASE}/api/admin/awards/${award.id}` : `${API_BASE}/api/admin/awards`;
@@ -304,6 +324,7 @@ export async function upsertAward(award, isEdit) {
 export async function deleteAward(id) {
   const current = readItem(STORAGE_KEYS.AWARDS, DEFAULT_AWARDS);
   writeItem(STORAGE_KEYS.AWARDS, current.filter((a) => a.id !== id));
+  if (!isServerDbConnected) return;
   try {
     await fetch(`${API_BASE}/api/admin/awards/${id}`, {
       method: 'DELETE',

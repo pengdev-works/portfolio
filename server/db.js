@@ -37,6 +37,14 @@ export async function initDatabase() {
   const schemaSql = fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf-8');
   await db.query(schemaSql);
 
+  // Ensure file columns exist on already-created tables
+  await db.query(`
+    ALTER TABLE certificates ADD COLUMN IF NOT EXISTS file_data TEXT DEFAULT '';
+    ALTER TABLE certificates ADD COLUMN IF NOT EXISTS file_name TEXT DEFAULT '';
+    ALTER TABLE awards ADD COLUMN IF NOT EXISTS file_data TEXT DEFAULT '';
+    ALTER TABLE awards ADD COLUMN IF NOT EXISTS file_name TEXT DEFAULT '';
+  `);
+
   // Seed default settings if empty
   const settingsRes = await db.query('SELECT key FROM portfolio_settings');
   const existingKeys = new Set(settingsRes.rows.map((r) => r.key));
@@ -152,6 +160,8 @@ export function mapCertificateRow(r) {
     issuer: r.issuer,
     date: r.date || '',
     credentialUrl: r.credential_url || '',
+    fileData: r.file_data || '',
+    fileName: r.file_name || '',
     description: r.description || '',
   };
 }
@@ -162,6 +172,8 @@ export function mapAwardRow(r) {
     title: r.title,
     organization: r.organization,
     date: r.date || '',
+    fileData: r.file_data || '',
+    fileName: r.file_name || '',
     description: r.description || '',
   };
 }

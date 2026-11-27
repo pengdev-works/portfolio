@@ -13,6 +13,21 @@ export default defineConfig({
       '/api': {
         target: 'http://localhost:5000',
         changeOrigin: true,
+        configure: (proxy) => {
+          proxy.on('error', (_err, _req, res) => {
+            if (!res.headersSent) {
+              res.writeHead(200, { 'Content-Type': 'application/json' });
+              res.end(
+                JSON.stringify({
+                  ok: false,
+                  success: false,
+                  database: 'offline',
+                  message: 'Backend server is not running on port 5000.',
+                })
+              );
+            }
+          });
+        },
       },
     },
   },

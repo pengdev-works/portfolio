@@ -37,6 +37,13 @@ export const skillsData = [
         icon: "Sparkles",
         description: "Flexbox, Grid, CSS custom properties, keyframe animations, and responsive media queries.",
         accent: "emerald"
+      },
+      {
+        name: "Bootstrap",
+        level: "Proficient",
+        icon: "Layout",
+        description: "Responsive grid systems, utility classes, and rapid UI prototyping.",
+        accent: "emerald"
       }
     ]
   },
@@ -57,6 +64,13 @@ export const skillsData = [
         icon: "Cpu",
         description: "RESTful routing, custom middleware pipelines, authentication, and error handling.",
         accent: "emerald"
+      },
+      {
+        name: "PHP",
+        level: "Proficient",
+        icon: "Server",
+        description: "Server-side web scripting, form processing, and MySQL database integration.",
+        accent: "gold"
       },
       {
         name: "REST APIs",
@@ -104,13 +118,6 @@ export const skillsData = [
         icon: "GitBranch",
         description: "Version control, branching strategies, conflict resolution, and commit history tracking.",
         accent: "gold"
-      },
-      {
-        name: "GitHub",
-        level: "Advanced",
-        icon: "Github",
-        description: "Code collaboration, pull requests, issue tracking, and automated deployment triggers.",
-        accent: "emerald"
       },
       {
         name: "Vite",

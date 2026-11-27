@@ -2,29 +2,33 @@
 
 @layer base {
   :root {
-    --bg-main: #f8fafc;
+    --bg-main: #ffffff;
+    --bg-muted: #f4f4f5;
     --bg-card: #ffffff;
-    --bg-card-alt: #ffffff;
-    --text-primary: #0f172a;
-    --text-secondary: #475569;
-    --border-color: #e2e8f0;
-    --accent-emerald: #10b981;
-    --accent-gold: #f59e0b;
+    --text-primary: #18181b;
+    --text-secondary: #52525b;
+    --border-color: #e4e4e7;
+    --card-spotlight: rgba(24, 24, 27, 0.02);
+    --card-hover-shadow: 0 34px 95px -8px rgba(39, 39, 42, 0.45);
   }
 
   html.dark {
-    --bg-main: #090a0f;
-    --bg-card: #10141f;
-    --text-primary: #f8fafc;
-    --text-secondary: #94a3b8;
-    --border-color: rgba(255, 255, 255, 0.08);
+    --bg-main: #09090b;
+    --bg-muted: #18181b;
+    --bg-card: #18181b;
+    --text-primary: #fafafa;
+    --text-secondary: #a1a1aa;
+    --border-color: #27272a;
+    --card-spotlight: rgba(255, 255, 255, 0.03);
+    --card-hover-shadow: 0 34px 95px -8px rgba(255, 255, 255, 0.34);
   }
 
   body {
     background-color: var(--bg-main);
     color: var(--text-primary);
     font-family: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-    transition: background-color 0.3s ease, color 0.3s ease;
+    overflow-x: hidden;
+    transition: background-color 0.25s ease, color 0.25s ease;
   }
 
   h1, h2, h3, h4, h5, h6 {
@@ -36,153 +40,95 @@
   }
 }
 
-/* Theme Adaptation Utility Overrides for Seamless Light/Dark Switching */
-html:not(.dark) {
-  /* Background overrides */
-  .bg-\[\#090A0F\] {
-    background-color: #f8fafc !important;
-  }
-  .bg-\[\#06070B\] {
-    background-color: #f1f5f9 !important;
-  }
-  .bg-\[\#0D0F17\] {
-    background-color: #ffffff !important;
-  }
-  .bg-\[\#10141F\] {
-    background-color: #ffffff !important;
-    box-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.06);
-  }
-  .bg-\[\#121522\] {
-    background-color: #f1f5f9 !important;
-  }
-
-  /* Text overrides */
-  .text-white {
-    color: #0f172a !important;
-  }
-  .text-slate-100 {
-    color: #1e293b !important;
-  }
-  .text-slate-200 {
-    color: #334155 !important;
-  }
-  .text-slate-300 {
-    color: #475569 !important;
-  }
-  .text-slate-400 {
-    color: #64748b !important;
-  }
-  .text-slate-500 {
-    color: #64748b !important;
-  }
-
-  /* Border overrides */
-  .border-white\/5,
-  .border-white\/10,
-  .border-white\/20 {
-    border-color: #e2e8f0 !important;
-  }
-
-  /* Background noise texture light adjustment */
-  .bg-noise {
-    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.02'/%3E%3C/svg%3E") !important;
-  }
-
-  /* Radial dot grid for light mode */
-  .dot-grid-pattern {
-    background-image: radial-gradient(circle, rgba(15, 23, 42, 0.08) 1px, transparent 1px) !important;
-  }
-
-  /* Code terminal stays dark for high contrast code syntax */
-  .terminal-window {
-    background-color: #0d0f17 !important;
-    border-color: #1e293b !important;
-  }
-  .terminal-window .text-white {
-    color: #ffffff !important;
-  }
-  .terminal-window .text-slate-300 {
-    color: #cbd5e1 !important;
-  }
-  .terminal-window .text-slate-400 {
-    color: #94a3b8 !important;
-  }
-
-  /* Contact input fields in light mode */
-  input, textarea {
-    background-color: #ffffff !important;
-    border-color: #cbd5e1 !important;
-    color: #0f172a !important;
-  }
-  input::placeholder, textarea::placeholder {
-    color: #94a3b8 !important;
-  }
-
-  /* Modal in light mode */
-  .modal-container {
-    background-color: #ffffff !important;
-    border-color: #cbd5e1 !important;
-  }
-
-  /* Glass panel light mode */
-  .glass-panel {
-    background: rgba(255, 255, 255, 0.85) !important;
-    border-color: #e2e8f0 !important;
-  }
-}
-
-/* Background Noise Texture Overlay (Dark Mode) */
-.bg-noise {
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)' opacity='0.035'/%3E%3C/svg%3E");
-}
-
-/* Glow & Glassmorphism Utilities */
-.glass-panel {
-  background: rgba(16, 20, 31, 0.7);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.glass-panel-hover {
-  transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-}
-.glass-panel-hover:hover {
-  border-color: rgba(16, 185, 129, 0.3);
-  box-shadow: 0 10px 30px -10px rgba(16, 185, 129, 0.15);
-}
-
-.glow-emerald {
-  box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.25);
-}
-
-.glow-gold {
-  box-shadow: 0 0 25px -5px rgba(245, 158, 11, 0.25);
-}
-
-/* Text Gradient Accents */
+/* Sleek Charcoal-Gray Text Gradient */
+.text-gradient-accent,
 .text-gradient-emerald {
-  background: linear-gradient(135deg, #10b981 0%, #059669 50%, #047857 100%);
+  background: linear-gradient(135deg, #09090b 0%, #3f3f46 55%, #71717a 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
+html.dark .text-gradient-accent,
 html.dark .text-gradient-emerald {
-  background: linear-gradient(135deg, #34d399 0%, #10b981 50%, #059669 100%);
+  background: linear-gradient(135deg, #ffffff 0%, #d4d4d8 55%, #a1a1aa 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-.text-gradient-gold {
-  background: linear-gradient(135deg, #f59e0b 0%, #d97706 50%, #b45309 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+/* Dark Mode Gray & Charcoal Theme Overrides */
+html.dark {
+  .bg-white { background-color: #18181b !important; }
+  .bg-white\/90 { background-color: rgba(24, 24, 27, 0.9) !important; }
+  .bg-white\/95 { background-color: rgba(24, 24, 27, 0.95) !important; }
+  .bg-white\/70 { background-color: rgba(9, 9, 11, 0.75) !important; }
+  .bg-zinc-50 { background-color: #09090b !important; }
+  .bg-zinc-100 { background-color: #27272a !important; }
+  .bg-zinc-200 { background-color: #3f3f46 !important; }
+  .bg-zinc-900 { background-color: #f4f4f5 !important; }
+  .hover\:bg-zinc-800:hover { background-color: #e4e4e7 !important; }
+  .hover\:bg-zinc-100:hover { background-color: #27272a !important; }
+  .hover\:bg-zinc-200:hover { background-color: #3f3f46 !important; }
+
+  .text-zinc-900 { color: #fafafa !important; }
+  .text-zinc-800 { color: #f4f4f5 !important; }
+  .text-zinc-700 { color: #e4e4e7 !important; }
+  .text-zinc-600 { color: #a1a1aa !important; }
+  .text-zinc-500 { color: #a1a1aa !important; }
+  .text-zinc-400 { color: #71717a !important; }
+  .text-zinc-300 { color: #52525b !important; }
+
+  /* Primary inverted buttons in dark mode */
+  .bg-zinc-900.text-white,
+  .bg-zinc-900 .text-white,
+  a.bg-zinc-900,
+  button.bg-zinc-900 {
+    color: #09090b !important;
+  }
+
+  .border-zinc-100,
+  .border-zinc-200,
+  .border-zinc-300 {
+    border-color: #27272a !important;
+  }
+  .border-l-zinc-900 {
+    border-left-color: #f4f4f5 !important;
+  }
+  .border-zinc-900 {
+    border-color: #f4f4f5 !important;
+  }
+
+  .shadow-zinc-200\/70,
+  .shadow-zinc-200\/80,
+  .shadow-zinc-200 {
+    --tw-shadow-color: rgba(0, 0, 0, 0.5) !important;
+  }
+
+  input, textarea, select {
+    background-color: #09090b !important;
+    border-color: #3f3f46 !important;
+    color: #fafafa !important;
+  }
 }
 
-html.dark .text-gradient-gold {
-  background: linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+html.dark .text-stroke-brutalist {
+  -webkit-text-stroke: 1.25px #3f3f46;
+}
+
+html.dark .text-stroke-brutalist:hover {
+  color: #ffffff;
+  -webkit-text-stroke: 1.25px #ffffff;
+}
+
+.project-card-surface {
+  transition: box-shadow 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease;
+}
+
+.project-card-surface:hover {
+  box-shadow: 0 28px 65px -10px rgba(24, 24, 27, 0.42), 0 10px 25px -8px rgba(24, 24, 27, 0.28) !important;
+}
+
+html.dark .project-card-surface:hover {
+  box-shadow: 0 28px 65px -10px rgba(255, 255, 255, 0.25), 0 10px 25px -8px rgba(255, 255, 255, 0.16) !important;
 }
 
 /* Custom Scrollbar */
@@ -191,39 +137,28 @@ html.dark .text-gradient-gold {
 }
 
 ::-webkit-scrollbar-track {
-  background: var(--bg-main);
+  background: #fafafa;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: #d4d4d8;
   border-radius: 4px;
 }
 
-html.dark ::-webkit-scrollbar-thumb {
-  background: #1f293d;
-  border: 2px solid #090a0f;
-}
-
 ::-webkit-scrollbar-thumb:hover {
-  background: #10b981;
+  background: #71717a;
 }
 
 /* Focus States for Accessibility */
 *:focus-visible {
-  outline: 2px solid #10b981;
+  outline: 2px solid #18181b;
   outline-offset: 2px;
 }
 
-/* Smooth Scroll & Overflow */
 html {
   scroll-behavior: smooth;
 }
 
-body {
-  overflow-x: hidden;
-}
-
-/* Hide scrollbar for terminal tab overflow */
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -232,7 +167,6 @@ body {
   scrollbar-width: none;
 }
 
-/* Respect reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -244,7 +178,13 @@ body {
   }
 }
 
-/* Line clamp utility */
+.line-clamp-2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
 .line-clamp-3 {
   display: -webkit-box;
   -webkit-line-clamp: 3;
@@ -252,51 +192,20 @@ body {
   overflow: hidden;
 }
 
-/* Thin border grid lines used in section dividers */
-.section-divider {
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-}
-
 img {
   -webkit-user-drag: none;
   user-select: none;
 }
 
-/* Subtle Natural Floating & Sideways Drift for Tech Icons */
+/* Marquee Drift Animations */
 @keyframes sideways-drift-left {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
+  0% { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
 @keyframes sideways-drift-right {
-  0% {
-    transform: translate3d(-50%, 0, 0);
-  }
-  100% {
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-@keyframes natural-float-a {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-7px);
-  }
-}
-
-@keyframes natural-float-b {
-  0%, 100% {
-    transform: translateY(-6px);
-  }
-  50% {
-    transform: translateY(2px);
-  }
+  0% { transform: translate3d(-50%, 0, 0); }
+  100% { transform: translate3d(0, 0, 0); }
 }
 
 .animate-drift-left {
@@ -313,14 +222,6 @@ img {
   will-change: transform;
 }
 
-.animate-float-a {
-  animation: natural-float-a 4.5s ease-in-out infinite;
-}
-
-.animate-float-b {
-  animation: natural-float-b 5.2s ease-in-out infinite;
-}
-
 .group:hover .group-hover-pause {
   animation-play-state: paused !important;
 }
@@ -330,84 +231,40 @@ img {
   -webkit-mask-image: linear-gradient(to right, transparent, black 8%, black 92%, transparent);
 }
 
-/* Brutalist Void Technical Arsenal Outlined Typography */
+/* Outlined Editorial Typography for Skills Marquee */
 .font-editorial-serif {
   font-family: 'Playfair Display', Georgia, 'Times New Roman', serif;
 }
 
-.font-cinzel {
-  font-family: 'Cinzel', serif;
-}
-
 .text-stroke-brutalist {
   color: transparent;
-  -webkit-text-stroke: 1.25px rgba(255, 255, 255, 0.32);
+  -webkit-text-stroke: 1.25px #d4d4d8;
   transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
   will-change: transform, color, -webkit-text-stroke;
 }
 
 .text-stroke-brutalist:hover {
-  color: #ffffff;
-  -webkit-text-stroke: 1.25px #ffffff;
-  text-shadow: 0 0 35px rgba(255, 255, 255, 0.6), 0 0 70px rgba(16, 185, 129, 0.4);
+  color: #18181b;
+  -webkit-text-stroke: 1.25px #18181b;
 }
 
-html:not(.dark) .text-stroke-brutalist {
-  color: transparent;
-  -webkit-text-stroke: 1.25px rgba(15, 23, 42, 0.32);
-}
-
-html:not(.dark) .text-stroke-brutalist:hover {
-  color: #0f172a;
-  -webkit-text-stroke: 1.25px #0f172a;
-  text-shadow: 0 0 30px rgba(16, 185, 129, 0.3);
-}
-
-.animate-drift-left-fast {
-  display: flex;
-  width: max-content;
-  animation: sideways-drift-left 32s linear infinite;
-  will-change: transform;
-}
-
-.animate-drift-right-fast {
-  display: flex;
-  width: max-content;
-  animation: sideways-drift-right 32s linear infinite;
-  will-change: transform;
-}
-
-/* ── Hero Profile Photo (large, right-side display) ── */
-
-/* The PNG already has no background — just ensure it blends naturally */
-
-/* DARK MODE: photo sits directly on dark bg, naturally transparent */
-.dark .hero-profile-photo {
-  filter: contrast(1.04) brightness(1.02);
-}
-
-/* LIGHT MODE: PNG already transparent — no blend mode needed */
-html:not(.dark) .hero-profile-photo {
-  filter: contrast(1.06) brightness(0.98) saturate(1.04);
-}
-
-/* Bottom-fade mask — makes the photo softly dissolve into the section bg */
+/* Hero Photo Soft Bottom Fade & Pulsing Rings */
 .hero-profile-photo {
-  -webkit-mask-image: linear-gradient(to top, transparent 0%, black 20%);
-  mask-image: linear-gradient(to top, transparent 0%, black 20%);
+  filter: contrast(1.03);
+  -webkit-mask-image: linear-gradient(to top, transparent 0%, black 18%);
+  mask-image: linear-gradient(to top, transparent 0%, black 18%);
 }
 
-/* Subtle pulsing rings */
 @keyframes ring-pulse {
-  0%, 100% { opacity: 0.08; transform: translate(-50%, -50%) scale(1); }
-  50%       { opacity: 0.18; transform: translate(-50%, -50%) scale(1.04); }
+  0%, 100% { opacity: 0.35; transform: translate(-50%, -50%) scale(1); }
+  50%       { opacity: 0.7; transform: translate(-50%, -50%) scale(1.03); }
 }
 
 .hero-photo-ring {
   position: absolute;
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  animation: ring-pulse 4s ease-in-out infinite;
+  animation: ring-pulse 4.5s ease-in-out infinite;
   pointer-events: none;
 }
 
@@ -415,104 +272,7 @@ html:not(.dark) .hero-profile-photo {
   position: absolute;
   top: 50%; left: 50%;
   transform: translate(-50%, -50%);
-  animation: ring-pulse 4s ease-in-out infinite reverse;
+  animation: ring-pulse 4.5s ease-in-out infinite reverse;
   animation-delay: 2s;
   pointer-events: none;
-}
-
-/* ── Avatar in HeroTerminal (kept for reference if re-enabled) ── */
-.dark .avatar-card-bg {
-  background: linear-gradient(135deg, #121522 0%, #0F121D 100%);
-}
-.avatar-profile-img { display: block; }
-html:not(.dark) .avatar-card-bg {
-  background: #f1f5f9;
-  border-color: rgba(16, 185, 129, 0.4) !important;
-  box-shadow: 0 2px 12px rgba(16, 185, 129, 0.12);
-}
-
-/* ── Print Media Styles for Resume ── */
-@media print {
-  @page {
-    margin: 12mm 15mm;
-    size: auto;
-  }
-
-  body {
-    background: #ffffff !important;
-    color: #0f172a !important;
-    overflow: visible !important;
-  }
-
-  /* Hide general site elements */
-  header,
-  footer,
-  #main-content,
-  button[aria-label="Scroll to top"],
-  .resume-modal-wrapper > div:first-child,
-  .sticky {
-    display: none !important;
-  }
-
-  .resume-modal-wrapper {
-    position: static !important;
-    padding: 0 !important;
-    display: block !important;
-    background: transparent !important;
-    overflow: visible !important;
-  }
-
-  .modal-container {
-    max-width: 100% !important;
-    max-height: none !important;
-    box-shadow: none !important;
-    border: none !important;
-    background: #ffffff !important;
-    color: #0f172a !important;
-    overflow: visible !important;
-    position: static !important;
-  }
-
-  .resume-printable-sheet {
-    padding: 0 !important;
-    color: #0f172a !important;
-  }
-
-  /* Color adjustments for print */
-  .resume-printable-sheet * {
-    color: #0f172a !important;
-    text-shadow: none !important;
-  }
-
-  .resume-printable-sheet .text-white {
-    color: #020617 !important;
-  }
-
-  .resume-printable-sheet .text-emerald-400,
-  .resume-printable-sheet .text-emerald-300 {
-    color: #047857 !important;
-  }
-
-  .resume-printable-sheet .text-slate-300,
-  .resume-printable-sheet .text-slate-400 {
-    color: #334155 !important;
-  }
-
-  .resume-printable-sheet .bg-\[\#10141F\],
-  .resume-printable-sheet .bg-white\/5,
-  .resume-printable-sheet .bg-emerald-500\/10 {
-    background: #f8fafc !important;
-    border-color: #cbd5e1 !important;
-  }
-
-  .resume-printable-sheet .border-white\/10,
-  .resume-printable-sheet .border-white\/5 {
-    border-color: #e2e8f0 !important;
-  }
-
-  /* Hide print actions inside modal */
-  .resume-printable-sheet a[href="/resume.pdf"],
-  .resume-printable-sheet button {
-    display: none !important;
-  }
 }

@@ -30,6 +30,7 @@ export function TechIcon({ name, className = "w-7 h-7" }) {
         </svg>
       );
 
+    case 'html':
     case 'html5':
       return (
         <svg viewBox="0 0 100 100" className={className}>
@@ -42,6 +43,7 @@ export function TechIcon({ name, className = "w-7 h-7" }) {
         </svg>
       );
 
+    case 'css':
     case 'css3':
       return (
         <svg viewBox="0 0 100 100" className={className}>
@@ -63,6 +65,7 @@ export function TechIcon({ name, className = "w-7 h-7" }) {
         </svg>
       );
 
+    case 'express':
     case 'express.js':
       return (
         <svg viewBox="0 0 100 100" className={className} fill="none">
@@ -164,11 +167,49 @@ export function TechIcon({ name, className = "w-7 h-7" }) {
         </svg>
       );
 
+    case 'leaflet':
+    case 'leaflet maps':
+      return (
+        <svg viewBox="0 0 100 100" className={className} fill="none">
+          <rect width="100" height="100" rx="18" fill="#199900" />
+          <path d="M72 24C44 26 26 48 28 76c28-2 46-22 44-52z" fill="#77B829" />
+          <path d="M28 76L66 32" stroke="#ffffff" strokeWidth="4" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'lucide icons':
+      return (
+        <svg viewBox="0 0 100 100" className={className} fill="none">
+          <rect width="100" height="100" rx="18" fill="#F56565" />
+          <circle cx="50" cy="50" r="24" stroke="#ffffff" strokeWidth="7" />
+          <path d="M50 18v12M50 70v12M18 50h12M70 50h12" stroke="#ffffff" strokeWidth="6" strokeLinecap="round" />
+        </svg>
+      );
+
+    case 'php':
+      return (
+        <svg viewBox="0 0 100 100" className={className} fill="none">
+          <rect width="100" height="100" rx="18" fill="#777BB4" />
+          <text x="50" y="59" textAnchor="middle" fontSize="28" fontWeight="900" fill="#ffffff" fontFamily="sans-serif">PHP</text>
+        </svg>
+      );
+
+    case 'bootstrap':
+      return (
+        <svg viewBox="0 0 100 100" className={className} fill="none">
+          <rect width="100" height="100" rx="18" fill="#7952B3" />
+          <text x="50" y="65" textAnchor="middle" fontSize="48" fontWeight="900" fill="#ffffff" fontFamily="sans-serif">B</text>
+        </svg>
+      );
+
     default:
       return (
-        <div className={`rounded-xl flex items-center justify-center font-mono font-bold text-xs uppercase ${className} bg-emerald-500/20 text-emerald-400 border border-emerald-500/30`}>
-          {name?.slice(0, 2) || 'SK'}
-        </div>
+        <svg viewBox="0 0 100 100" className={className} fill="none">
+          <rect width="100" height="100" rx="18" fill="#27272a" />
+          <text x="50" y="60" textAnchor="middle" fontSize="34" fontWeight="bold" fill="#fafafa" fontFamily="monospace">
+            {(name?.slice(0, 2) || 'SK').toUpperCase()}
+          </text>
+        </svg>
       );
   }
 }

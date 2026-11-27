@@ -5,7 +5,7 @@ export default function Preloader({ onComplete }) {
   useEffect(() => {
     const timer = setTimeout(() => {
       onComplete?.();
-    }, 1800);
+    }, 1500);
     return () => clearTimeout(timer);
   }, [onComplete]);
 
@@ -14,70 +14,77 @@ export default function Preloader({ onComplete }) {
       initial={{ opacity: 1 }}
       exit={{
         opacity: 0,
-        scale: 1.04,
-        transition: { duration: 0.55, ease: [0.16, 1, 0.3, 1] },
+        y: -12,
+        transition: { duration: 0.45, ease: [0.16, 1, 0.3, 1] },
       }}
-      className="fixed inset-0 z-[9999] bg-[#06070B] flex flex-col items-center justify-center select-none overflow-hidden"
+      className="fixed inset-0 z-[9999] bg-zinc-50 flex flex-col items-center justify-center select-none overflow-hidden"
     >
-      {/* Radial glow */}
-      <div className="absolute inset-0 flex items-center justify-center pointer-events-none">
+      {/* Soft Radial Spotlight */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none flex items-center justify-center"
+      >
         <div
-          className="w-[480px] h-[480px] rounded-full"
-          style={{ background: 'radial-gradient(circle, rgba(16,185,129,0.07) 0%, transparent 70%)' }}
+          className="w-[460px] h-[460px] rounded-full blur-3xl opacity-50"
+          style={{
+            background: 'radial-gradient(circle, rgba(161, 161, 170, 0.22) 0%, transparent 70%)',
+          }}
         />
       </div>
 
-      {/* Content */}
-      <div className="relative z-10 flex flex-col items-center gap-6">
-        {/* JC Badge with spinning ring */}
+      {/* Center Content */}
+      <div className="relative z-10 flex flex-col items-center gap-5">
+        {/* Minimalist JC Monogram with Rotating SVG Ring */}
         <motion.div
-          initial={{ scale: 0.6, opacity: 0 }}
+          initial={{ scale: 0.75, opacity: 0 }}
           animate={{ scale: 1, opacity: 1 }}
-          transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 22 }}
           className="relative"
         >
           <svg
-            className="absolute inset-0 -m-2"
-            width="80"
-            height="80"
-            viewBox="0 0 80 80"
-            style={{ animation: 'spin-slow 3s linear infinite' }}
+            className="absolute inset-0 -m-2.5"
+            width="84"
+            height="84"
+            viewBox="0 0 84 84"
+            style={{ animation: 'spin-slow 2.4s linear infinite' }}
           >
             <circle
-              cx="40" cy="40" r="36"
+              cx="42"
+              cy="42"
+              r="38"
               fill="none"
-              stroke="url(#ringGrad)"
+              stroke="currentColor"
+              className="text-zinc-900"
               strokeWidth="1.5"
-              strokeDasharray="80 150"
+              strokeDasharray="68 170"
               strokeLinecap="round"
             />
-            <defs>
-              <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-                <stop offset="0%" stopColor="#10b981" />
-                <stop offset="100%" stopColor="#10b981" stopOpacity="0" />
-              </linearGradient>
-            </defs>
           </svg>
 
-          <div className="w-16 h-16 rounded-2xl bg-[#0D0F17] border border-emerald-500/30 flex items-center justify-center shadow-xl shadow-emerald-900/30">
-            <span className="font-mono font-black text-2xl text-emerald-400 leading-none tracking-tighter">
+          <div className="w-16 h-16 rounded-2xl bg-white border border-zinc-200 flex items-center justify-center shadow-sm">
+            <span className="font-mono font-black text-2xl text-zinc-900 leading-none tracking-tighter">
               JC
             </span>
           </div>
-
-          {/* Green dot */}
-          <span className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 border-2 border-[#06070B]" />
         </motion.div>
 
-        {/* Name only */}
-        <motion.h1
-          initial={{ opacity: 0, y: 10 }}
+        {/* Name + Subtle Animated Line */}
+        <motion.div
+          initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.2, duration: 0.4 }}
-          className="text-xl font-extrabold text-white tracking-tight"
+          transition={{ delay: 0.15, duration: 0.4 }}
+          className="flex flex-col items-center gap-2"
         >
-          Jhon Christopher Paragas
-        </motion.h1>
+          <h1 className="text-lg sm:text-xl font-extrabold text-zinc-900 tracking-tight">
+            Jhon Christopher Paragas
+          </h1>
+          <motion.div
+            initial={{ scaleX: 0 }}
+            animate={{ scaleX: 1 }}
+            transition={{ delay: 0.25, duration: 0.85, ease: [0.16, 1, 0.3, 1] }}
+            className="h-[2px] w-16 bg-zinc-900 rounded-full origin-center opacity-70"
+          />
+        </motion.div>
       </div>
 
       <style>{`

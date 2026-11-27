@@ -13,14 +13,15 @@ import {
   Pencil,
   Trash2,
   Save,
-  RotateCcw,
-  Star,
   CheckCircle2,
   X,
-  ShieldCheck,
   MailOpen,
   Database,
+  Upload,
+  Sun,
+  Moon,
 } from 'lucide-react';
+import profileImg from '../../assets/images/profile.jpg';
 import {
   getPortfolioState,
   fetchPortfolioFromServer,
@@ -37,9 +38,9 @@ import {
   fetchAdminMessages,
   toggleMessageRead,
   deleteMessage,
-  resetAllPortfolioData,
   logoutAdmin,
 } from '../../utils/portfolioStore';
+import { readUploadedFile } from '../../utils/fileUpload';
 
 const TABS = [
   { id: 'projects', label: 'Projects', icon: FolderKanban },
@@ -51,22 +52,43 @@ const TABS = [
   { id: 'messages', label: 'Messages', icon: Mail },
 ];
 
-export default function AdminDashboard({ onBackToSite, onLogout }) {
+export default function AdminDashboard({
+  theme,
+  toggleTheme,
+  initialNotice = '',
+  onClearNotice,
+  onBackToSite,
+  onLogout,
+}) {
   const [state, setState] = useState(() => getPortfolioState());
   const [activeTab, setActiveTab] = useState('projects');
-  const [toast, setToast] = useState('');
+  const [toast, setToast] = useState(initialNotice);
   const [dbStatus, setDbStatus] = useState('checking');
 
-  // Form states for Profile & About
+  useEffect(() => {
+    if (!initialNotice) return;
+    setToast(initialNotice);
+    const timer = setTimeout(() => {
+      setToast('');
+      onClearNotice?.();
+    }, 3200);
+    return () => clearTimeout(timer);
+  }, [initialNotice, onClearNotice]);
+
   const [profileForm, setProfileForm] = useState(state.profile);
   const [coreStackText, setCoreStackText] = useState((state.profile.coreStack || []).join(', '));
   const [aboutForm, setAboutForm] = useState(state.about);
 
-  // Modals / Inline Editors
   const [editingProject, setEditingProject] = useState(null);
   const [editingCert, setEditingCert] = useState(null);
   const [editingAward, setEditingAward] = useState(null);
-  const [newSkill, setNewSkill] = useState({ category: state.skills[0]?.category || 'Frontend', name: '', level: 'Proficient', description: '' });
+  const [editingSkill, setEditingSkill] = useState(null);
+  const [newSkill, setNewSkill] = useState({
+    category: state.skills[0]?.category || 'Frontend',
+    name: '',
+    level: 'Proficient',
+    description: '',
+  });
 
   useEffect(() => {
     checkServerHealth().then((h) => {
@@ -99,8 +121,29 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
   };
 
   const unreadCount = state.messages.filter((m) => !m.read).length;
+  const totalSkillsCount = state.skills.reduce((acc, g) => acc + (g.skills?.length || 0), 0);
 
-  // ── Profile Save ──
+  const tabCounts = {
+    projects: state.projects.length,
+    certificates: state.certificates.length,
+    awards: state.awards.length,
+    skills: totalSkillsCount,
+    messages: unreadCount > 0 ? unreadCount : state.messages.length,
+  };
+
+  const handleFileSelect = async (e, onLoaded) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const result = await readUploadedFile(file);
+      onLoaded(result);
+    } catch (err) {
+      showToast(err.message || 'File upload failed');
+    }
+    e.target.value = '';
+  };
+
+  // ── Profile & About ──
   const handleSaveProfile = async (e) => {
     e.preventDefault();
     const updated = {
@@ -112,7 +155,6 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
     showToast('Profile settings saved');
   };
 
-  // ── About Save ──
   const handleSaveAbout = async (e) => {
     e.preventDefault();
     await saveAbout(aboutForm);
@@ -194,6 +236,8 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
     const clean = {
       ...editingCert,
       id: editingCert.id || `cert-${Date.now()}`,
+      fileData: editingCert.fileData || '',
+      fileName: editingCert.fileName || '',
     };
     await upsertCertificate(clean, isEdit);
     setEditingCert(null);
@@ -214,6 +258,8 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
     const clean = {
       ...editingAward,
       id: editingAward.id || `award-${Date.now()}`,
+      fileData: editingAward.fileData || '',
+      fileName: editingAward.fileName || '',
     };
     await upsertAward(clean, isEdit);
     setEditingAward(null);
@@ -238,7 +284,7 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
       level: newSkill.level,
       icon: 'Code2',
       description: newSkill.description.trim() || 'Added via Admin Dashboard.',
-      accent: 'emerald',
+      accent: 'zinc',
     };
 
     let nextSkills;
@@ -272,6 +318,48 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
     showToast('Skill removed');
   };
 
+  const handleSaveEditedSkill = async (e) => {
+    e.preventDefault();
+    if (!editingSkill || !editingSkill.name.trim()) return;
+
+    const { originalCategory, originalName, category, name, level, description } = editingSkill;
+    const targetCategory = category.trim() || 'General';
+    const updatedObj = {
+      name: name.trim(),
+      level,
+      icon: 'Code2',
+      description: description.trim() || 'Updated via Admin Dashboard.',
+      accent: 'zinc',
+    };
+
+    // Remove from original category first
+    let nextSkills = state.skills
+      .map((g) =>
+        g.category === originalCategory
+          ? { ...g, skills: g.skills.filter((s) => s.name !== originalName) }
+          : g
+      )
+      .filter((g) => g.skills.length > 0);
+
+    // Insert into target category
+    const catIdx = nextSkills.findIndex((g) => g.category.toLowerCase() === targetCategory.toLowerCase());
+    if (catIdx !== -1) {
+      nextSkills = nextSkills.map((g, idx) =>
+        idx === catIdx ? { ...g, skills: [...g.skills, updatedObj] } : g
+      );
+    } else {
+      nextSkills = [
+        ...nextSkills,
+        { category: targetCategory, description: `${targetCategory} tools and technologies.`, skills: [updatedObj] },
+      ];
+    }
+
+    await saveSkills(nextSkills);
+    setEditingSkill(null);
+    refreshLocal();
+    showToast('Skill updated');
+  };
+
   // ── Messages CRUD ──
   const handleToggleRead = async (id) => {
     const target = state.messages.find((m) => m.id === id);
@@ -285,75 +373,72 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
     showToast('Message deleted');
   };
 
-  const handleResetDefaults = async () => {
-    if (window.confirm('Reset Profile, About, Projects, Skills, Certificates, and Awards to default values?')) {
-      await resetAllPortfolioData();
-      refreshLocal();
-      showToast('Portfolio data reset to defaults');
-    }
-  };
-
   const handleLogout = () => {
     logoutAdmin();
     onLogout();
   };
 
   return (
-    <div className="min-h-screen bg-[#090A0F] text-slate-200 font-sans">
+    <div className="min-h-screen bg-zinc-50 text-zinc-900 font-sans">
       {/* Toast */}
       {toast && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-emerald-500 text-slate-950 font-bold text-xs shadow-2xl">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-2 px-4 py-3 rounded-xl bg-zinc-900 text-white font-semibold text-xs shadow-xl">
           <CheckCircle2 className="w-4 h-4" />
           <span>{toast}</span>
         </div>
       )}
 
       {/* Top Header */}
-      <header className="sticky top-0 z-30 bg-[#0D0F17]/90 backdrop-blur-md border-b border-white/10">
+      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-zinc-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3">
-            <div className="p-2 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-400">
-              <ShieldCheck className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-full overflow-hidden border border-zinc-300 flex-shrink-0">
+              <img
+                src={profileImg}
+                alt="Jhon Christopher Paragas"
+                className="w-full h-full object-cover"
+              />
             </div>
             <div>
-              <h1 className="text-base font-extrabold text-white tracking-tight">Portfolio Admin Panel</h1>
-              <p className="text-[11px] font-mono text-slate-400">/admin · Content & Inbox Manager</p>
+              <h1 className="text-base font-extrabold text-zinc-900 tracking-tight leading-tight">
+                {state.profile?.fullName || 'Jhon Christopher Paragas'}
+              </h1>
+              <p className="text-[11px] font-mono text-zinc-500">
+                Admin Workspace · {state.profile?.handle || '@pengzzz'}
+              </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
             <span
-              className={`hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-mono border ${
-                dbStatus === 'connected'
-                  ? 'bg-emerald-500/10 border-emerald-500/30 text-emerald-400'
-                  : 'bg-amber-500/10 border-amber-500/30 text-amber-400'
-              }`}
+              className="hidden md:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-mono bg-zinc-100 border border-zinc-200 text-zinc-700"
               title="Database connection status"
             >
               <Database className="w-3.5 h-3.5" />
               <span>{dbStatus === 'connected' ? 'Neon PostgreSQL' : 'Local Fallback (No DB)'}</span>
             </span>
 
-            <button
-              onClick={handleResetDefaults}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold border border-white/10 transition-colors"
-              title="Reset to initial defaults"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Reset Defaults</span>
-            </button>
+            {toggleTheme && (
+              <button
+                onClick={toggleTheme}
+                className="p-2 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 border border-zinc-200 transition-colors cursor-pointer"
+                title={`Switch to ${theme === 'dark' ? 'light' : 'dark'} mode`}
+              >
+                {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+              </button>
+            )}
 
             <button
               onClick={onBackToSite}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold border border-emerald-500/30 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold transition-colors cursor-pointer"
             >
               <ExternalLink className="w-3.5 h-3.5" />
-              <span>View Portfolio</span>
+              <span>View Site</span>
             </button>
 
             <button
               onClick={handleLogout}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold border border-rose-500/30 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold border border-zinc-200 transition-colors cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Logout</span>
@@ -362,655 +447,773 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
         </div>
       </header>
 
-      {/* Main Layout */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Sidebar Navigation */}
-        <aside className="lg:col-span-3 space-y-2">
-          {TABS.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+        {/* Top KPI Summary Strip */}
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          {[
+            { id: 'projects', label: 'Projects', count: state.projects.length, icon: FolderKanban },
+            { id: 'certificates', label: 'Certificates', count: state.certificates.length, icon: BadgeCheck },
+            { id: 'awards', label: 'Awards', count: state.awards.length, icon: Trophy },
+            { id: 'skills', label: 'Skills', count: totalSkillsCount, icon: Cpu },
+            { id: 'messages', label: 'Messages', count: state.messages.length, sub: unreadCount ? `${unreadCount} unread` : 'Inbox', icon: Mail },
+          ].map((item) => {
+            const Icon = item.icon;
+            const selected = activeTab === item.id;
             return (
               <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all ${
-                  active
-                    ? 'bg-emerald-500 text-slate-950 shadow-lg shadow-emerald-500/20'
-                    : 'bg-[#10141F] text-slate-300 hover:text-white border border-white/10 hover:border-emerald-500/30'
+                key={item.id}
+                onClick={() => setActiveTab(item.id)}
+                className={`text-left p-4 rounded-2xl border transition-all cursor-pointer ${
+                  selected
+                    ? 'bg-white border-zinc-900 shadow-sm'
+                    : 'bg-white border-zinc-200 hover:border-zinc-400'
                 }`}
               >
-                <span className="flex items-center gap-2.5">
-                  <Icon className="w-4 h-4" />
-                  <span>{tab.label}</span>
-                </span>
-
-                {tab.id === 'messages' && unreadCount > 0 && (
-                  <span
-                    className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${
-                      active ? 'bg-slate-950 text-emerald-400' : 'bg-emerald-500/20 text-emerald-400'
-                    }`}
-                  >
-                    {unreadCount}
-                  </span>
-                )}
+                <div className="flex items-center justify-between mb-2">
+                  <span className="text-xs font-mono text-zinc-500 uppercase">{item.label}</span>
+                  <Icon className="w-4 h-4 text-zinc-700" />
+                </div>
+                <div className="flex items-baseline justify-between">
+                  <span className="text-2xl font-extrabold font-mono text-zinc-900">{item.count}</span>
+                  {item.sub && <span className="text-[11px] font-mono text-zinc-500">{item.sub}</span>}
+                </div>
               </button>
             );
           })}
-        </aside>
+        </div>
 
-        {/* Active Panel Content */}
-        <main className="lg:col-span-9 space-y-6">
-          {/* ── PROJECTS TAB ── */}
-          {activeTab === 'projects' && (
-            <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-white">Projects ({state.projects.length})</h2>
-                  <p className="text-xs text-slate-400">Add, edit, feature, or remove portfolio projects.</p>
-                </div>
+        {/* Main Workspace Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+          {/* Sidebar Navigation */}
+          <aside className="lg:col-span-3 space-y-1.5">
+            {TABS.map((tab) => {
+              const Icon = tab.icon;
+              const active = activeTab === tab.id;
+              const badge = tabCounts[tab.id];
+              return (
                 <button
-                  onClick={openNewProject}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs shadow-lg shadow-emerald-500/20"
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  className={`w-full flex items-center justify-between px-4 py-3 rounded-xl text-sm font-semibold transition-all cursor-pointer ${
+                    active
+                      ? 'bg-zinc-900 text-white shadow-sm'
+                      : 'bg-white text-zinc-700 hover:text-zinc-900 border border-zinc-200 hover:border-zinc-300'
+                  }`}
                 >
-                  <Plus className="w-4 h-4" />
-                  <span>Add Project</span>
-                </button>
-              </div>
+                  <span className="flex items-center gap-2.5">
+                    <Icon className="w-4 h-4" />
+                    <span>{tab.label}</span>
+                  </span>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {state.projects.map((p) => (
-                  <div
-                    key={p.id}
-                    className="p-5 rounded-2xl bg-[#10141F] border border-white/10 flex flex-col justify-between gap-4"
-                  >
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="px-2.5 py-0.5 rounded bg-white/5 border border-white/10 text-[11px] font-mono text-slate-300">
-                          {p.category}
-                        </span>
-                        {p.featured && (
-                          <span className="inline-flex items-center gap-1 text-[11px] font-mono text-emerald-400 font-bold">
-                            <Star className="w-3 h-3 fill-emerald-400" /> Featured
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-base font-bold text-white">{p.title}</h3>
-                      <p className="text-xs text-slate-400 line-clamp-2">{p.shortDescription || p.subtitle}</p>
-                    </div>
-
-                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
-                      <button
-                        onClick={() => openEditProject(p)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200 border border-white/10"
-                      >
-                        <Pencil className="w-3.5 h-3.5" /> Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteProject(p.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-400 border border-rose-500/20"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" /> Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ── CERTIFICATES TAB ── */}
-          {activeTab === 'certificates' && (
-            <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-white">Certificates ({state.certificates.length})</h2>
-                  <p className="text-xs text-slate-400">Manage technical certifications shown on your portfolio.</p>
-                </div>
-                <button
-                  onClick={() =>
-                    setEditingCert({ id: '', title: '', issuer: '', date: '2025', credentialUrl: '', description: '' })
-                  }
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
-                >
-                  <Plus className="w-4 h-4" /> Add Certificate
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {state.certificates.map((c) => (
-                  <div key={c.id} className="p-5 rounded-2xl bg-[#10141F] border border-white/10 flex flex-col justify-between gap-4">
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-mono text-emerald-400 mb-1">
-                        <span>{c.issuer}</span>
-                        <span className="text-slate-400">{c.date}</span>
-                      </div>
-                      <h3 className="text-base font-bold text-white mb-1">{c.title}</h3>
-                      <p className="text-xs text-slate-400">{c.description}</p>
-                    </div>
-                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
-                      <button
-                        onClick={() => setEditingCert(c)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200 border border-white/10"
-                      >
-                        <Pencil className="w-3.5 h-3.5" /> Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteCert(c.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-400 border border-rose-500/20"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" /> Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ── AWARDS TAB ── */}
-          {activeTab === 'awards' && (
-            <div className="space-y-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-white">Awards & Honors ({state.awards.length})</h2>
-                  <p className="text-xs text-slate-400">Manage academic and professional recognitions.</p>
-                </div>
-                <button
-                  onClick={() => setEditingAward({ id: '', title: '', organization: '', date: '2026', description: '' })}
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
-                >
-                  <Plus className="w-4 h-4" /> Add Award
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {state.awards.map((a) => (
-                  <div key={a.id} className="p-5 rounded-2xl bg-[#10141F] border border-white/10 flex flex-col justify-between gap-4">
-                    <div>
-                      <div className="flex items-center justify-between text-xs font-mono text-amber-400 mb-1">
-                        <span>{a.organization}</span>
-                        <span className="text-slate-400">{a.date}</span>
-                      </div>
-                      <h3 className="text-base font-bold text-white mb-1">{a.title}</h3>
-                      <p className="text-xs text-slate-400">{a.description}</p>
-                    </div>
-                    <div className="flex items-center justify-end gap-2 pt-3 border-t border-white/10">
-                      <button
-                        onClick={() => setEditingAward(a)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-xs font-semibold text-slate-200 border border-white/10"
-                      >
-                        <Pencil className="w-3.5 h-3.5" /> Edit
-                      </button>
-                      <button
-                        onClick={() => handleDeleteAward(a.id)}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-xs font-semibold text-rose-400 border border-rose-500/20"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" /> Delete
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ── SKILLS TAB ── */}
-          {activeTab === 'skills' && (
-            <div className="space-y-6">
-              <div>
-                <h2 className="text-xl font-bold text-white">Skills Manager</h2>
-                <p className="text-xs text-slate-400">Add or remove skills displayed in the Technical Arsenal marquee.</p>
-              </div>
-
-              <form onSubmit={handleAddSkill} className="p-5 rounded-2xl bg-[#10141F] border border-white/10 grid grid-cols-1 sm:grid-cols-4 gap-3">
-                <input
-                  type="text"
-                  required
-                  placeholder="Skill name (e.g. TypeScript)"
-                  value={newSkill.name}
-                  onChange={(e) => setNewSkill({ ...newSkill, name: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white focus:border-emerald-500 focus:outline-none"
-                />
-                <input
-                  type="text"
-                  placeholder="Category (e.g. Frontend)"
-                  value={newSkill.category}
-                  onChange={(e) => setNewSkill({ ...newSkill, category: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white focus:border-emerald-500 focus:outline-none"
-                />
-                <select
-                  value={newSkill.level}
-                  onChange={(e) => setNewSkill({ ...newSkill, level: e.target.value })}
-                  className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white focus:border-emerald-500 focus:outline-none"
-                >
-                  <option value="Advanced">Advanced</option>
-                  <option value="Proficient">Proficient</option>
-                  <option value="Intermediate">Intermediate</option>
-                </select>
-                <button
-                  type="submit"
-                  className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
-                >
-                  <Plus className="w-4 h-4" /> Add Skill
-                </button>
-              </form>
-
-              <div className="space-y-4">
-                {state.skills.map((group) => (
-                  <div key={group.category} className="p-5 rounded-2xl bg-[#10141F] border border-white/10 space-y-3">
-                    <h3 className="text-sm font-bold text-emerald-400 font-mono uppercase">{group.category}</h3>
-                    <div className="flex flex-wrap gap-2">
-                      {group.skills.map((s) => (
-                        <span
-                          key={s.name}
-                          className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#090A0F] border border-white/10 text-xs text-white"
-                        >
-                          <span className="font-semibold">{s.name}</span>
-                          <span className="text-[10px] font-mono text-slate-400">({s.level})</span>
-                          <button
-                            onClick={() => handleDeleteSkill(group.category, s.name)}
-                            className="text-slate-500 hover:text-rose-400 transition-colors"
-                            title="Remove skill"
-                          >
-                            <X className="w-3.5 h-3.5" />
-                          </button>
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {/* ── ABOUT TAB ── */}
-          {activeTab === 'about' && (
-            <form onSubmit={handleSaveAbout} className="p-6 rounded-2xl bg-[#10141F] border border-white/10 space-y-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-white">About Section</h2>
-                  <p className="text-xs text-slate-400">Update your bio paragraphs, quote, and stats.</p>
-                </div>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
-                >
-                  <Save className="w-4 h-4" /> Save About
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Headline Prefix</label>
-                  <input
-                    type="text"
-                    value={aboutForm.sectionHeadlinePrefix}
-                    onChange={(e) => setAboutForm({ ...aboutForm, sectionHeadlinePrefix: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Headline Highlight</label>
-                  <input
-                    type="text"
-                    value={aboutForm.sectionHeadlineHighlight}
-                    onChange={(e) => setAboutForm({ ...aboutForm, sectionHeadlineHighlight: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Lead Paragraph</label>
-                <textarea
-                  rows={2}
-                  value={aboutForm.leadParagraph}
-                  onChange={(e) => setAboutForm({ ...aboutForm, leadParagraph: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Paragraph 2</label>
-                <textarea
-                  rows={3}
-                  value={aboutForm.paragraph2}
-                  onChange={(e) => setAboutForm({ ...aboutForm, paragraph2: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Paragraph 3</label>
-                <textarea
-                  rows={3}
-                  value={aboutForm.paragraph3}
-                  onChange={(e) => setAboutForm({ ...aboutForm, paragraph3: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Featured Quote</label>
-                <textarea
-                  rows={2}
-                  value={aboutForm.quote}
-                  onChange={(e) => setAboutForm({ ...aboutForm, quote: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                />
-              </div>
-            </form>
-          )}
-
-          {/* ── PROFILE TAB ── */}
-          {activeTab === 'profile' && (
-            <form onSubmit={handleSaveProfile} className="p-6 rounded-2xl bg-[#10141F] border border-white/10 space-y-5">
-              <div className="flex items-center justify-between">
-                <div>
-                  <h2 className="text-xl font-bold text-white">Profile & Hero Settings</h2>
-                  <p className="text-xs text-slate-400">Edit your name, role, location, contact email, and hero intro.</p>
-                </div>
-                <button
-                  type="submit"
-                  className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
-                >
-                  <Save className="w-4 h-4" /> Save Profile
-                </button>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Full Name</label>
-                  <input
-                    type="text"
-                    value={profileForm.fullName}
-                    onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Brand / Short Name</label>
-                  <input
-                    type="text"
-                    value={profileForm.shortName}
-                    onChange={(e) => setProfileForm({ ...profileForm, shortName: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Handle</label>
-                  <input
-                    type="text"
-                    value={profileForm.handle}
-                    onChange={(e) => setProfileForm({ ...profileForm, handle: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Role / Title</label>
-                  <input
-                    type="text"
-                    value={profileForm.role}
-                    onChange={(e) => setProfileForm({ ...profileForm, role: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Contact Email</label>
-                  <input
-                    type="email"
-                    value={profileForm.email}
-                    onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-mono text-slate-400 mb-1">Location</label>
-                  <input
-                    type="text"
-                    value={profileForm.location}
-                    onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Availability Pill Text</label>
-                <input
-                  type="text"
-                  value={profileForm.availabilityText}
-                  onChange={(e) => setProfileForm({ ...profileForm, availabilityText: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Hero Description</label>
-                <textarea
-                  rows={3}
-                  value={profileForm.heroDescription}
-                  onChange={(e) => setProfileForm({ ...profileForm, heroDescription: e.target.value })}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                />
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono text-slate-400 mb-1">Core Stack (comma-separated)</label>
-                <input
-                  type="text"
-                  value={coreStackText}
-                  onChange={(e) => setCoreStackText(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-                />
-              </div>
-            </form>
-          )}
-
-          {/* ── MESSAGES TAB ── */}
-          {activeTab === 'messages' && (
-            <div className="space-y-5">
-              <div>
-                <h2 className="text-xl font-bold text-white">Messages Inbox ({state.messages.length})</h2>
-                <p className="text-xs text-slate-400">Inquiries submitted from the portfolio Contact form appear here.</p>
-              </div>
-
-              {state.messages.length === 0 ? (
-                <div className="p-12 rounded-2xl bg-[#10141F] border border-dashed border-white/15 text-center space-y-2">
-                  <Mail className="w-8 h-8 text-slate-500 mx-auto" />
-                  <h3 className="text-sm font-bold text-white">No Messages Yet</h3>
-                  <p className="text-xs text-slate-400">Submissions from your portfolio contact form will show up here.</p>
-                </div>
-              ) : (
-                <div className="space-y-3">
-                  {state.messages.map((m) => (
-                    <div
-                      key={m.id}
-                      className={`p-5 rounded-2xl border transition-all space-y-3 ${
-                        m.read
-                          ? 'bg-[#10141F]/60 border-white/10'
-                          : 'bg-[#10141F] border-emerald-500/40 shadow-lg shadow-emerald-950/20'
+                  {badge !== undefined && (
+                    <span
+                      className={`px-2 py-0.5 rounded-full text-[11px] font-mono font-bold ${
+                        active ? 'bg-white text-zinc-900' : 'bg-zinc-100 text-zinc-700'
                       }`}
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-2">
+                      {badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </aside>
+
+          {/* Active Panel */}
+          <main className="lg:col-span-9 space-y-6">
+            {/* ── PROJECTS TAB ── */}
+            {activeTab === 'projects' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-bold text-zinc-900">Projects ({state.projects.length})</h2>
+                    <p className="text-xs text-zinc-500">Add, edit, or remove portfolio projects and cover images.</p>
+                  </div>
+                  <button
+                    onClick={openNewProject}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" />
+                    <span>Add Project</span>
+                  </button>
+                </div>
+
+                {state.projects.length === 0 ? (
+                  <div className="p-12 rounded-2xl bg-white border border-dashed border-zinc-300 text-center space-y-2">
+                    <FolderKanban className="w-8 h-8 text-zinc-400 mx-auto" />
+                    <h3 className="text-sm font-bold text-zinc-900">No Projects Yet</h3>
+                    <p className="text-xs text-zinc-500">Click "Add Project" to create your first system showcase.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {state.projects.map((p) => (
+                      <div
+                        key={p.id}
+                        className="rounded-2xl bg-white border border-zinc-200 overflow-hidden flex flex-col justify-between"
+                      >
                         <div>
-                          <div className="flex items-center gap-2">
-                            <span className="font-bold text-white text-sm">{m.name}</span>
-                            {!m.read && (
-                              <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-mono font-bold uppercase">
-                                New
-                              </span>
-                            )}
+                          <div className="h-36 bg-zinc-100 border-b border-zinc-200 overflow-hidden">
+                            <img
+                              src={p.image}
+                              alt={p.title}
+                              className="w-full h-full object-cover"
+                              onError={(e) => {
+                                e.target.src = 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?q=80&w=1200&auto=format&fit=crop';
+                              }}
+                            />
                           </div>
-                          <a href={`mailto:${m.email}`} className="text-xs font-mono text-emerald-400 hover:underline">
-                            {m.email}
-                          </a>
+                          <div className="p-5 space-y-2">
+                            <h3 className="text-base font-bold text-zinc-900">{p.title}</h3>
+                            <p className="text-xs text-zinc-500 line-clamp-2">{p.shortDescription || p.subtitle}</p>
+                            <div className="flex flex-wrap gap-1 pt-1">
+                              {(p.technologies || []).slice(0, 4).map((t, i) => (
+                                <span key={i} className="px-2 py-0.5 rounded bg-zinc-100 border border-zinc-200 text-[10px] font-mono text-zinc-700">
+                                  {t}
+                                </span>
+                              ))}
+                            </div>
+                          </div>
                         </div>
-                        <span className="text-[11px] font-mono text-slate-500">
-                          {new Date(m.createdAt).toLocaleString()}
-                        </span>
+
+                        <div className="px-5 py-3 bg-zinc-50 border-t border-zinc-200 flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => openEditProject(p)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-100 text-xs font-semibold text-zinc-800 border border-zinc-200 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" /> Edit
+                          </button>
+                          <button
+                            onClick={() => handleDeleteProject(p.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white hover:bg-zinc-100 text-xs font-semibold text-zinc-600 border border-zinc-200 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
                       </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
 
-                      <p className="text-sm text-slate-300 leading-relaxed whitespace-pre-wrap">{m.message}</p>
+            {/* ── CERTIFICATES TAB ── */}
+            {activeTab === 'certificates' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-bold text-zinc-900">Certificates ({state.certificates.length})</h2>
+                    <p className="text-xs text-zinc-500">Manage technical certifications and uploaded certificate files.</p>
+                  </div>
+                  <button
+                    onClick={() =>
+                      setEditingCert({ id: '', title: '', issuer: '', date: '2025', credentialUrl: '', fileData: '', fileName: '', description: '' })
+                    }
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" /> Add Certificate
+                  </button>
+                </div>
 
-                      <div className="flex items-center justify-end gap-2 pt-2 border-t border-white/5">
-                        <a
-                          href={`mailto:${m.email}?subject=Re: Portfolio Inquiry`}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 text-xs font-semibold border border-emerald-500/30"
-                        >
-                          Reply
-                        </a>
-                        <button
-                          onClick={() => handleToggleRead(m.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-semibold border border-white/10"
-                        >
-                          <MailOpen className="w-3.5 h-3.5" />
-                          {m.read ? 'Mark Unread' : 'Mark Read'}
-                        </button>
-                        <button
-                          onClick={() => handleDeleteMessage(m.id)}
-                          className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-400 text-xs font-semibold border border-rose-500/20"
-                        >
-                          <Trash2 className="w-3.5 h-3.5" /> Delete
-                        </button>
+                {state.certificates.length === 0 ? (
+                  <div className="p-12 rounded-2xl bg-white border border-dashed border-zinc-300 text-center space-y-2">
+                    <BadgeCheck className="w-8 h-8 text-zinc-400 mx-auto" />
+                    <h3 className="text-sm font-bold text-zinc-900">No Certificates Yet</h3>
+                    <p className="text-xs text-zinc-500">Click "Add Certificate" to upload your first credential.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {state.certificates.map((c) => (
+                      <div key={c.id} className="p-5 rounded-2xl bg-white border border-zinc-200 flex flex-col justify-between gap-4">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-xs font-mono text-zinc-500">
+                            <span>{c.issuer}</span>
+                            <span>{c.date}</span>
+                          </div>
+                          <h3 className="text-base font-bold text-zinc-900">{c.title}</h3>
+                          <p className="text-xs text-zinc-600">{c.description}</p>
+                          {c.fileName && (
+                            <span className="inline-block px-2.5 py-1 rounded bg-zinc-100 border border-zinc-200 text-[11px] font-mono text-zinc-700">
+                              File: {c.fileName}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-200">
+                          <button
+                            onClick={() => setEditingCert(c)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-xs font-semibold text-zinc-800 border border-zinc-200 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" /> Edit
+                          </button>
+                          <button
+                            onClick={() => handleDeleteCert(c.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-xs font-semibold text-zinc-600 border border-zinc-200 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── AWARDS TAB ── */}
+            {activeTab === 'awards' && (
+              <div className="space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-xl font-bold text-zinc-900">Awards & Honors ({state.awards.length})</h2>
+                    <p className="text-xs text-zinc-500">Manage academic and professional recognitions.</p>
+                  </div>
+                  <button
+                    onClick={() => setEditingAward({ id: '', title: '', organization: '', date: '2026', fileData: '', fileName: '', description: '' })}
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" /> Add Award
+                  </button>
+                </div>
+
+                {state.awards.length === 0 ? (
+                  <div className="p-12 rounded-2xl bg-white border border-dashed border-zinc-300 text-center space-y-2">
+                    <Trophy className="w-8 h-8 text-zinc-400 mx-auto" />
+                    <h3 className="text-sm font-bold text-zinc-900">No Awards Yet</h3>
+                    <p className="text-xs text-zinc-500">Click "Add Award" to record your achievements.</p>
+                  </div>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {state.awards.map((a) => (
+                      <div key={a.id} className="p-5 rounded-2xl bg-white border border-zinc-200 flex flex-col justify-between gap-4">
+                        <div className="space-y-2">
+                          <div className="flex items-center justify-between text-xs font-mono text-zinc-500">
+                            <span>{a.organization}</span>
+                            <span>{a.date}</span>
+                          </div>
+                          <h3 className="text-base font-bold text-zinc-900">{a.title}</h3>
+                          <p className="text-xs text-zinc-600">{a.description}</p>
+                          {a.fileName && (
+                            <span className="inline-block px-2.5 py-1 rounded bg-zinc-100 border border-zinc-200 text-[11px] font-mono text-zinc-700">
+                              File: {a.fileName}
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center justify-end gap-2 pt-3 border-t border-zinc-200">
+                          <button
+                            onClick={() => setEditingAward(a)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-xs font-semibold text-zinc-800 border border-zinc-200 cursor-pointer"
+                          >
+                            <Pencil className="w-3.5 h-3.5" /> Edit
+                          </button>
+                          <button
+                            onClick={() => handleDeleteAward(a.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-50 hover:bg-zinc-100 text-xs font-semibold text-zinc-600 border border-zinc-200 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── SKILLS TAB ── */}
+            {activeTab === 'skills' && (
+              <div className="space-y-6">
+                <div>
+                  <h2 className="text-xl font-bold text-zinc-900">Skills Manager ({totalSkillsCount})</h2>
+                  <p className="text-xs text-zinc-500">Add or remove skills displayed in the Technical Arsenal marquee.</p>
+                </div>
+
+                <form onSubmit={handleAddSkill} className="p-5 rounded-2xl bg-white border border-zinc-200 grid grid-cols-1 sm:grid-cols-4 gap-3">
+                  <input
+                    type="text"
+                    required
+                    placeholder="Skill name (e.g. TypeScript)"
+                    value={newSkill.name}
+                    onChange={(e) => setNewSkill({ ...newSkill, name: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                  />
+                  <input
+                    type="text"
+                    placeholder="Category (e.g. Frontend)"
+                    value={newSkill.category}
+                    onChange={(e) => setNewSkill({ ...newSkill, category: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                  />
+                  <select
+                    value={newSkill.level}
+                    onChange={(e) => setNewSkill({ ...newSkill, level: e.target.value })}
+                    className="px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900 focus:border-zinc-900 focus:outline-none"
+                  >
+                    <option value="Advanced">Advanced</option>
+                    <option value="Proficient">Proficient</option>
+                    <option value="Intermediate">Intermediate</option>
+                  </select>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer"
+                  >
+                    <Plus className="w-4 h-4" /> Add Skill
+                  </button>
+                </form>
+
+                <div className="space-y-4">
+                  {state.skills.map((group) => (
+                    <div key={group.category} className="p-5 rounded-2xl bg-white border border-zinc-200 space-y-3">
+                      <h3 className="text-xs font-bold text-zinc-500 font-mono uppercase tracking-wider">{group.category}</h3>
+                      <div className="flex flex-wrap gap-2">
+                        {group.skills.map((s) => (
+                          <span
+                            key={s.name}
+                            className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-50 border border-zinc-200 text-xs text-zinc-900"
+                          >
+                            <span className="font-semibold">{s.name}</span>
+                            <span className="text-[10px] font-mono text-zinc-500">({s.level})</span>
+                            <button
+                              onClick={() =>
+                                setEditingSkill({
+                                  originalCategory: group.category,
+                                  originalName: s.name,
+                                  category: group.category,
+                                  name: s.name,
+                                  level: s.level || 'Proficient',
+                                  description: s.description || '',
+                                })
+                              }
+                              className="text-zinc-400 hover:text-zinc-900 transition-colors cursor-pointer"
+                              title="Edit skill"
+                            >
+                              <Pencil className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={() => handleDeleteSkill(group.category, s.name)}
+                              className="text-zinc-400 hover:text-zinc-900 transition-colors cursor-pointer"
+                              title="Remove skill"
+                            >
+                              <X className="w-3.5 h-3.5" />
+                            </button>
+                          </span>
+                        ))}
                       </div>
                     </div>
                   ))}
                 </div>
-              )}
-            </div>
-          )}
-        </main>
+              </div>
+            )}
+
+            {/* ── ABOUT TAB ── */}
+            {activeTab === 'about' && (
+              <form onSubmit={handleSaveAbout} className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-200">
+                  <div>
+                    <h2 className="text-xl font-bold text-zinc-900">About Section</h2>
+                    <p className="text-xs text-zinc-500">Update your bio paragraphs and featured quote.</p>
+                  </div>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer"
+                  >
+                    <Save className="w-4 h-4" /> Save About
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-mono text-zinc-600 mb-1.5">Headline Prefix</label>
+                    <input
+                      type="text"
+                      value={aboutForm.sectionHeadlinePrefix}
+                      onChange={(e) => setAboutForm({ ...aboutForm, sectionHeadlinePrefix: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono text-zinc-600 mb-1.5">Headline Highlight</label>
+                    <input
+                      type="text"
+                      value={aboutForm.sectionHeadlineHighlight}
+                      onChange={(e) => setAboutForm({ ...aboutForm, sectionHeadlineHighlight: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-zinc-600 mb-1.5">Lead Paragraph</label>
+                  <textarea
+                    rows={2}
+                    value={aboutForm.leadParagraph}
+                    onChange={(e) => setAboutForm({ ...aboutForm, leadParagraph: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-zinc-600 mb-1.5">Paragraph 2</label>
+                  <textarea
+                    rows={3}
+                    value={aboutForm.paragraph2}
+                    onChange={(e) => setAboutForm({ ...aboutForm, paragraph2: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-zinc-600 mb-1.5">Paragraph 3</label>
+                  <textarea
+                    rows={3}
+                    value={aboutForm.paragraph3}
+                    onChange={(e) => setAboutForm({ ...aboutForm, paragraph3: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-zinc-600 mb-1.5">Featured Quote</label>
+                  <textarea
+                    rows={2}
+                    value={aboutForm.quote}
+                    onChange={(e) => setAboutForm({ ...aboutForm, quote: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                  />
+                </div>
+              </form>
+            )}
+
+            {/* ── PROFILE TAB ── */}
+            {activeTab === 'profile' && (
+              <form onSubmit={handleSaveProfile} className="p-6 rounded-2xl bg-white border border-zinc-200 space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-zinc-200">
+                  <div>
+                    <h2 className="text-xl font-bold text-zinc-900">Profile & Hero Settings</h2>
+                    <p className="text-xs text-zinc-500">Edit your name, role, location, contact email, and hero intro.</p>
+                  </div>
+                  <button
+                    type="submit"
+                    className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer"
+                  >
+                    <Save className="w-4 h-4" /> Save Profile
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-mono text-zinc-600 mb-1.5">Full Name</label>
+                    <input
+                      type="text"
+                      value={profileForm.fullName}
+                      onChange={(e) => setProfileForm({ ...profileForm, fullName: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono text-zinc-600 mb-1.5">Brand / Short Name</label>
+                    <input
+                      type="text"
+                      value={profileForm.shortName}
+                      onChange={(e) => setProfileForm({ ...profileForm, shortName: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono text-zinc-600 mb-1.5">Handle</label>
+                    <input
+                      type="text"
+                      value={profileForm.handle}
+                      onChange={(e) => setProfileForm({ ...profileForm, handle: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono text-zinc-600 mb-1.5">Role / Title</label>
+                    <input
+                      type="text"
+                      value={profileForm.role}
+                      onChange={(e) => setProfileForm({ ...profileForm, role: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono text-zinc-600 mb-1.5">Contact Email</label>
+                    <input
+                      type="email"
+                      value={profileForm.email}
+                      onChange={(e) => setProfileForm({ ...profileForm, email: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-mono text-zinc-600 mb-1.5">Location</label>
+                    <input
+                      type="text"
+                      value={profileForm.location}
+                      onChange={(e) => setProfileForm({ ...profileForm, location: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-zinc-600 mb-1.5">Availability Pill Text</label>
+                  <input
+                    type="text"
+                    value={profileForm.availabilityText}
+                    onChange={(e) => setProfileForm({ ...profileForm, availabilityText: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-zinc-600 mb-1.5">Hero Description</label>
+                  <textarea
+                    rows={3}
+                    value={profileForm.heroDescription}
+                    onChange={(e) => setProfileForm({ ...profileForm, heroDescription: e.target.value })}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-mono text-zinc-600 mb-1.5">Core Stack (comma-separated)</label>
+                  <input
+                    type="text"
+                    value={coreStackText}
+                    onChange={(e) => setCoreStackText(e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                  />
+                </div>
+              </form>
+            )}
+
+            {/* ── MESSAGES TAB ── */}
+            {activeTab === 'messages' && (
+              <div className="space-y-5">
+                <div>
+                  <h2 className="text-xl font-bold text-zinc-900">Messages Inbox ({state.messages.length})</h2>
+                  <p className="text-xs text-zinc-500">Inquiries submitted from the portfolio Contact form appear here.</p>
+                </div>
+
+                {state.messages.length === 0 ? (
+                  <div className="p-12 rounded-2xl bg-white border border-dashed border-zinc-300 text-center space-y-2">
+                    <Mail className="w-8 h-8 text-zinc-400 mx-auto" />
+                    <h3 className="text-sm font-bold text-zinc-900">No Messages Yet</h3>
+                    <p className="text-xs text-zinc-500">Submissions from your portfolio contact form will show up here.</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {state.messages.map((m) => (
+                      <div
+                        key={m.id}
+                        className={`p-5 rounded-2xl border transition-all space-y-3 bg-white ${
+                          m.read ? 'border-zinc-200' : 'border-zinc-900 shadow-sm'
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div>
+                            <div className="flex items-center gap-2">
+                              <span className="font-bold text-zinc-900 text-sm">{m.name}</span>
+                              {!m.read && (
+                                <span className="px-2 py-0.5 rounded-full bg-zinc-900 text-white text-[10px] font-mono font-bold uppercase">
+                                  New
+                                </span>
+                              )}
+                            </div>
+                            <a href={`mailto:${m.email}`} className="text-xs font-mono text-zinc-600 hover:underline">
+                              {m.email}
+                            </a>
+                          </div>
+                          <span className="text-[11px] font-mono text-zinc-500">
+                            {new Date(m.createdAt).toLocaleString()}
+                          </span>
+                        </div>
+
+                        <p className="text-sm text-zinc-700 leading-relaxed whitespace-pre-wrap">{m.message}</p>
+
+                        <div className="flex items-center justify-end gap-2 pt-2 border-t border-zinc-200">
+                          <a
+                            href={`mailto:${m.email}?subject=Re: Portfolio Inquiry`}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-900 hover:bg-zinc-800 text-white text-xs font-semibold"
+                          >
+                            Reply
+                          </a>
+                          <button
+                            onClick={() => handleToggleRead(m.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-semibold border border-zinc-200 cursor-pointer"
+                          >
+                            <MailOpen className="w-3.5 h-3.5" />
+                            {m.read ? 'Mark Unread' : 'Mark Read'}
+                          </button>
+                          <button
+                            onClick={() => handleDeleteMessage(m.id)}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-600 text-xs font-semibold border border-zinc-200 cursor-pointer"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" /> Delete
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </main>
+        </div>
       </div>
 
       {/* ── PROJECT EDITOR MODAL ── */}
       {editingProject && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm overflow-y-auto">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/50 backdrop-blur-sm overflow-y-auto">
           <form
             onSubmit={handleSaveProject}
-            className="w-full max-w-2xl bg-[#0D0F17] border border-emerald-500/30 rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto"
+            className="w-full max-w-2xl bg-white border border-zinc-200 rounded-2xl p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl"
           >
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="text-lg font-bold text-white">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-200">
+              <h3 className="text-lg font-bold text-zinc-900">
                 {editingProject.id ? 'Edit Project' : 'Add Project'}
               </h3>
-              <button type="button" onClick={() => setEditingProject(null)} className="p-1.5 text-slate-400 hover:text-white">
+              <button type="button" onClick={() => setEditingProject(null)} className="p-1.5 text-zinc-500 hover:text-zinc-900 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Project Title *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingProject.title}
+                  onChange={(e) => setEditingProject({ ...editingProject, title: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Category</label>
+                <input
+                  type="text"
+                  value={editingProject.category}
+                  onChange={(e) => setEditingProject({ ...editingProject, category: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Subtitle</label>
               <input
                 type="text"
-                required
-                placeholder="Project Title"
-                value={editingProject.title}
-                onChange={(e) => setEditingProject({ ...editingProject, title: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-              />
-              <input
-                type="text"
-                placeholder="Category (e.g. Full-Stack Application)"
-                value={editingProject.category}
-                onChange={(e) => setEditingProject({ ...editingProject, category: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
+                value={editingProject.subtitle}
+                onChange={(e) => setEditingProject({ ...editingProject, subtitle: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
               />
             </div>
 
-            <input
-              type="text"
-              placeholder="Subtitle"
-              value={editingProject.subtitle}
-              onChange={(e) => setEditingProject({ ...editingProject, subtitle: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
-
-            <textarea
-              rows={2}
-              placeholder="Short description"
-              value={editingProject.shortDescription}
-              onChange={(e) => setEditingProject({ ...editingProject, shortDescription: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
-
-            <textarea
-              rows={2}
-              placeholder="Overview"
-              value={editingProject.overview}
-              onChange={(e) => setEditingProject({ ...editingProject, overview: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Overview</label>
               <textarea
                 rows={2}
-                placeholder="Problem"
-                value={editingProject.problem}
-                onChange={(e) => setEditingProject({ ...editingProject, problem: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-              />
-              <textarea
-                rows={2}
-                placeholder="Solution"
-                value={editingProject.solution}
-                onChange={(e) => setEditingProject({ ...editingProject, solution: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
+                value={editingProject.overview}
+                onChange={(e) => setEditingProject({ ...editingProject, overview: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
               />
             </div>
 
-            <input
-              type="text"
-              placeholder="Technologies (comma-separated)"
-              value={editingProject.technologiesText}
-              onChange={(e) => setEditingProject({ ...editingProject, technologiesText: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
-
-            <textarea
-              rows={3}
-              placeholder="Key Features (one per line)"
-              value={editingProject.keyFeaturesText}
-              onChange={(e) => setEditingProject({ ...editingProject, keyFeaturesText: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
-
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Problem</label>
+                <textarea
+                  rows={2}
+                  value={editingProject.problem}
+                  onChange={(e) => setEditingProject({ ...editingProject, problem: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Solution</label>
+                <textarea
+                  rows={2}
+                  value={editingProject.solution}
+                  onChange={(e) => setEditingProject({ ...editingProject, solution: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                />
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Technologies (comma-separated)</label>
+              <input
+                type="text"
+                value={editingProject.technologiesText}
+                onChange={(e) => setEditingProject({ ...editingProject, technologiesText: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Key Features (one per line)</label>
+              <textarea
+                rows={3}
+                value={editingProject.keyFeaturesText}
+                onChange={(e) => setEditingProject({ ...editingProject, keyFeaturesText: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Live Demo URL (optional)</label>
               <input
                 type="url"
-                placeholder="Live Demo URL"
                 value={editingProject.liveUrl}
                 onChange={(e) => setEditingProject({ ...editingProject, liveUrl: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-              />
-              <input
-                type="url"
-                placeholder="Image URL"
-                value={editingProject.image}
-                onChange={(e) => setEditingProject({ ...editingProject, image: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
               />
             </div>
 
-            <label className="inline-flex items-center gap-2 text-xs text-slate-300 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={editingProject.featured}
-                onChange={(e) => setEditingProject({ ...editingProject, featured: e.target.checked })}
-              />
-              <span>Mark as Flagship / Featured System</span>
-            </label>
+            {/* Project Image File Upload */}
+            <div className="space-y-2">
+              <label className="block text-xs font-mono text-zinc-600">Project Cover Image (Upload File)</label>
+              <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-zinc-50 border border-dashed border-zinc-300 hover:border-zinc-900 text-xs font-semibold text-zinc-700 cursor-pointer transition-colors">
+                <Upload className="w-4 h-4 text-zinc-900" />
+                <span>Choose Image File (PNG, JPG, WebP · max 5MB)</span>
+                <input
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={(e) =>
+                    handleFileSelect(e, ({ dataUrl }) =>
+                      setEditingProject({ ...editingProject, image: dataUrl })
+                    )
+                  }
+                />
+              </label>
+              {editingProject.image && (
+                <div className="relative rounded-xl overflow-hidden border border-zinc-200 h-32 bg-zinc-100">
+                  <img src={editingProject.image} alt="Project preview" className="w-full h-full object-cover" />
+                  <button
+                    type="button"
+                    onClick={() => setEditingProject({ ...editingProject, image: '' })}
+                    className="absolute top-2 right-2 p-1.5 rounded-lg bg-white/90 text-zinc-700 hover:text-zinc-900 border border-zinc-200 cursor-pointer"
+                    title="Remove image"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+            </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
+            <div className="flex justify-end gap-2 pt-3 border-t border-zinc-200">
               <button
                 type="button"
                 onClick={() => setEditingProject(null)}
-                className="px-4 py-2 rounded-xl bg-white/5 text-xs font-semibold text-slate-300"
+                className="px-4 py-2 rounded-xl bg-zinc-100 text-xs font-semibold text-zinc-700 cursor-pointer"
               >
                 Cancel
               </button>
               <button
                 type="submit"
-                className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs"
+                className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer"
               >
                 Save Project
               </button>
@@ -1021,60 +1224,93 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
 
       {/* ── CERTIFICATE EDITOR MODAL ── */}
       {editingCert && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <form onSubmit={handleSaveCert} className="w-full max-w-lg bg-[#0D0F17] border border-emerald-500/30 rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="text-lg font-bold text-white">{editingCert.id ? 'Edit Certificate' : 'Add Certificate'}</h3>
-              <button type="button" onClick={() => setEditingCert(null)} className="p-1.5 text-slate-400 hover:text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/50 backdrop-blur-sm">
+          <form onSubmit={handleSaveCert} className="w-full max-w-lg bg-white border border-zinc-200 rounded-2xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-200">
+              <h3 className="text-lg font-bold text-zinc-900">{editingCert.id ? 'Edit Certificate' : 'Add Certificate'}</h3>
+              <button type="button" onClick={() => setEditingCert(null)} className="p-1.5 text-zinc-500 hover:text-zinc-900 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <input
-              type="text"
-              required
-              placeholder="Certificate Title"
-              value={editingCert.title}
-              onChange={(e) => setEditingCert({ ...editingCert, title: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
-            <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Certificate Title *</label>
               <input
                 type="text"
                 required
-                placeholder="Issuer (e.g. AWS)"
-                value={editingCert.issuer}
-                onChange={(e) => setEditingCert({ ...editingCert, issuer: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-              />
-              <input
-                type="text"
-                placeholder="Year / Date"
-                value={editingCert.date}
-                onChange={(e) => setEditingCert({ ...editingCert, date: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
+                value={editingCert.title}
+                onChange={(e) => setEditingCert({ ...editingCert, title: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
               />
             </div>
-            <input
-              type="url"
-              placeholder="Credential URL (optional)"
-              value={editingCert.credentialUrl}
-              onChange={(e) => setEditingCert({ ...editingCert, credentialUrl: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
-            <textarea
-              rows={3}
-              placeholder="Description"
-              value={editingCert.description}
-              onChange={(e) => setEditingCert({ ...editingCert, description: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Issuer *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingCert.issuer}
+                  onChange={(e) => setEditingCert({ ...editingCert, issuer: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Year / Date</label>
+                <input
+                  type="text"
+                  value={editingCert.date}
+                  onChange={(e) => setEditingCert({ ...editingCert, date: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                />
+              </div>
+            </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
-              <button type="button" onClick={() => setEditingCert(null)} className="px-4 py-2 rounded-xl bg-white/5 text-xs font-semibold text-slate-300">
+            {/* Certificate File Upload */}
+            <div className="space-y-2">
+              <label className="block text-xs font-mono text-zinc-600">Certificate File (Image or PDF · max 5MB)</label>
+              <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-zinc-50 border border-dashed border-zinc-300 hover:border-zinc-900 text-xs font-semibold text-zinc-700 cursor-pointer transition-colors">
+                <Upload className="w-4 h-4 text-zinc-900" />
+                <span>{editingCert.fileName ? `Selected: ${editingCert.fileName}` : 'Upload Certificate File (Image / PDF)'}</span>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="hidden"
+                  onChange={(e) =>
+                    handleFileSelect(e, ({ dataUrl, name }) =>
+                      setEditingCert({ ...editingCert, fileData: dataUrl, fileName: name })
+                    )
+                  }
+                />
+              </label>
+              {editingCert.fileData && (
+                <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-50 border border-zinc-200 text-xs">
+                  <span className="text-zinc-900 font-mono truncate">{editingCert.fileName || 'Uploaded file'}</span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingCert({ ...editingCert, fileData: '', fileName: '' })}
+                    className="text-zinc-600 hover:text-zinc-900 ml-2 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Description</label>
+              <textarea
+                rows={3}
+                value={editingCert.description}
+                onChange={(e) => setEditingCert({ ...editingCert, description: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-zinc-200">
+              <button type="button" onClick={() => setEditingCert(null)} className="px-4 py-2 rounded-xl bg-zinc-100 text-xs font-semibold text-zinc-700 cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">
+              <button type="submit" className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer">
                 Save Certificate
               </button>
             </div>
@@ -1084,54 +1320,162 @@ export default function AdminDashboard({ onBackToSite, onLogout }) {
 
       {/* ── AWARD EDITOR MODAL ── */}
       {editingAward && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-sm">
-          <form onSubmit={handleSaveAward} className="w-full max-w-lg bg-[#0D0F17] border border-emerald-500/30 rounded-2xl p-6 space-y-4">
-            <div className="flex items-center justify-between pb-3 border-b border-white/10">
-              <h3 className="text-lg font-bold text-white">{editingAward.id ? 'Edit Award' : 'Add Award'}</h3>
-              <button type="button" onClick={() => setEditingAward(null)} className="p-1.5 text-slate-400 hover:text-white">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/50 backdrop-blur-sm">
+          <form onSubmit={handleSaveAward} className="w-full max-w-lg bg-white border border-zinc-200 rounded-2xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-200">
+              <h3 className="text-lg font-bold text-zinc-900">{editingAward.id ? 'Edit Award' : 'Add Award'}</h3>
+              <button type="button" onClick={() => setEditingAward(null)} className="p-1.5 text-zinc-500 hover:text-zinc-900 cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <input
-              type="text"
-              required
-              placeholder="Award Title"
-              value={editingAward.title}
-              onChange={(e) => setEditingAward({ ...editingAward, title: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
-            <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Award Title *</label>
               <input
                 type="text"
                 required
-                placeholder="Organization"
-                value={editingAward.organization}
-                onChange={(e) => setEditingAward({ ...editingAward, organization: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-              />
-              <input
-                type="text"
-                placeholder="Year / Date"
-                value={editingAward.date}
-                onChange={(e) => setEditingAward({ ...editingAward, date: e.target.value })}
-                className="px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
+                value={editingAward.title}
+                onChange={(e) => setEditingAward({ ...editingAward, title: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
               />
             </div>
-            <textarea
-              rows={3}
-              placeholder="Description"
-              value={editingAward.description}
-              onChange={(e) => setEditingAward({ ...editingAward, description: e.target.value })}
-              className="w-full px-3.5 py-2.5 rounded-xl bg-[#090A0F] border border-white/10 text-sm text-white"
-            />
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Organization *</label>
+                <input
+                  type="text"
+                  required
+                  value={editingAward.organization}
+                  onChange={(e) => setEditingAward({ ...editingAward, organization: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Year / Date</label>
+                <input
+                  type="text"
+                  value={editingAward.date}
+                  onChange={(e) => setEditingAward({ ...editingAward, date: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                />
+              </div>
+            </div>
 
-            <div className="flex justify-end gap-2 pt-3 border-t border-white/10">
-              <button type="button" onClick={() => setEditingAward(null)} className="px-4 py-2 rounded-xl bg-white/5 text-xs font-semibold text-slate-300">
+            {/* Award File Upload */}
+            <div className="space-y-2">
+              <label className="block text-xs font-mono text-zinc-600">Award File (Image or PDF · max 5MB)</label>
+              <label className="flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-zinc-50 border border-dashed border-zinc-300 hover:border-zinc-900 text-xs font-semibold text-zinc-700 cursor-pointer transition-colors">
+                <Upload className="w-4 h-4 text-zinc-900" />
+                <span>{editingAward.fileName ? `Selected: ${editingAward.fileName}` : 'Upload Award File (Image / PDF)'}</span>
+                <input
+                  type="file"
+                  accept="image/*,.pdf"
+                  className="hidden"
+                  onChange={(e) =>
+                    handleFileSelect(e, ({ dataUrl, name }) =>
+                      setEditingAward({ ...editingAward, fileData: dataUrl, fileName: name })
+                    )
+                  }
+                />
+              </label>
+              {editingAward.fileData && (
+                <div className="flex items-center justify-between px-3 py-2 rounded-lg bg-zinc-50 border border-zinc-200 text-xs">
+                  <span className="text-zinc-900 font-mono truncate">{editingAward.fileName || 'Uploaded file'}</span>
+                  <button
+                    type="button"
+                    onClick={() => setEditingAward({ ...editingAward, fileData: '', fileName: '' })}
+                    className="text-zinc-600 hover:text-zinc-900 ml-2 cursor-pointer"
+                  >
+                    Remove
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Description</label>
+              <textarea
+                rows={3}
+                value={editingAward.description}
+                onChange={(e) => setEditingAward({ ...editingAward, description: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-zinc-200">
+              <button type="button" onClick={() => setEditingAward(null)} className="px-4 py-2 rounded-xl bg-zinc-100 text-xs font-semibold text-zinc-700 cursor-pointer">
                 Cancel
               </button>
-              <button type="submit" className="px-5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-xs">
+              <button type="submit" className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer">
                 Save Award
+              </button>
+            </div>
+          </form>
+        </div>
+      )}
+
+      {/* ── SKILL EDITOR MODAL ── */}
+      {editingSkill && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-zinc-950/50 backdrop-blur-sm">
+          <form onSubmit={handleSaveEditedSkill} className="w-full max-w-md bg-white border border-zinc-200 rounded-2xl p-6 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between pb-3 border-b border-zinc-200">
+              <h3 className="text-lg font-bold text-zinc-900">Edit Skill</h3>
+              <button type="button" onClick={() => setEditingSkill(null)} className="p-1.5 text-zinc-500 hover:text-zinc-900 cursor-pointer">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Skill Name *</label>
+              <input
+                type="text"
+                required
+                value={editingSkill.name}
+                onChange={(e) => setEditingSkill({ ...editingSkill, name: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Category</label>
+                <input
+                  type="text"
+                  value={editingSkill.category}
+                  onChange={(e) => setEditingSkill({ ...editingSkill, category: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-mono text-zinc-600 mb-1">Level</label>
+                <select
+                  value={editingSkill.level}
+                  onChange={(e) => setEditingSkill({ ...editingSkill, level: e.target.value })}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+                >
+                  <option value="Advanced">Advanced</option>
+                  <option value="Proficient">Proficient</option>
+                  <option value="Intermediate">Intermediate</option>
+                </select>
+              </div>
+            </div>
+
+            <div>
+              <label className="block text-xs font-mono text-zinc-600 mb-1">Description</label>
+              <textarea
+                rows={2}
+                value={editingSkill.description}
+                onChange={(e) => setEditingSkill({ ...editingSkill, description: e.target.value })}
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 border border-zinc-300 text-sm text-zinc-900"
+              />
+            </div>
+
+            <div className="flex justify-end gap-2 pt-3 border-t border-zinc-200">
+              <button type="button" onClick={() => setEditingSkill(null)} className="px-4 py-2 rounded-xl bg-zinc-100 text-xs font-semibold text-zinc-700 cursor-pointer">
+                Cancel
+              </button>
+              <button type="submit" className="px-5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-white font-semibold text-xs cursor-pointer">
+                Save Skill
               </button>
             </div>
           </form>
