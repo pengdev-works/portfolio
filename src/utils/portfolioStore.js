@@ -2,7 +2,6 @@ import { projectsData as defaultProjects } from '../data/projects';
 import { skillsData as defaultSkills } from '../data/skills';
 
 const API_BASE = (import.meta.env.VITE_API_URL || '').replace(/\/+$/, '');
-let isServerDbConnected = false;
 
 const STORAGE_KEYS = {
   PROFILE: 'portfolio_data_profile',
@@ -134,14 +133,12 @@ function getAuthHeaders() {
 // ── Fetch Public Portfolio from Neon PostgreSQL API ──
 export async function fetchPortfolioFromServer() {
   try {
-    const res = await fetch(`${API_BASE}/api/portfolio`);
+    const res = await fetch(`${API_BASE}/api/portfolio`, { cache: 'no-store' });
     if (!res.ok) {
-      isServerDbConnected = false;
       return { connected: false, data: getPortfolioState() };
     }
     const json = await res.json();
     if (json.success && json.data) {
-      isServerDbConnected = true;
       writeItem(STORAGE_KEYS.PROFILE, json.data.profile);
       writeItem(STORAGE_KEYS.ABOUT, json.data.about);
       writeItem(STORAGE_KEYS.PROJECTS, json.data.projects);
@@ -151,29 +148,25 @@ export async function fetchPortfolioFromServer() {
       return { connected: true, data: { ...json.data, messages: readItem(STORAGE_KEYS.MESSAGES, []) } };
     }
   } catch {}
-  isServerDbConnected = false;
   return { connected: false, data: getPortfolioState() };
 }
 
 export async function checkServerHealth() {
   try {
-    const res = await fetch(`${API_BASE}/api/health`);
+    const res = await fetch(`${API_BASE}/api/health`, { cache: 'no-store' });
     if (!res.ok) {
-      isServerDbConnected = false;
       return { ok: false, database: 'offline' };
     }
-    const json = await res.json();
-    isServerDbConnected = json?.database === 'neon-postgresql';
-    return json;
+    return await res.json();
   } catch {
-    isServerDbConnected = false;
     return { ok: false, database: 'offline' };
   }
 }
 
 // ── Auth ──
 export function isAdminLoggedIn() {
-  return Boolean(localStorage.getItem(STORAGE_KEYS.TOKEN));
+  const token = localStorage.getItem(STORAGE_KEYS.TOKEN);
+  return Boolean(token && token !== 'local-offline-token');
 }
 
 export async function loginAdmin(username, password) {
@@ -190,12 +183,7 @@ export async function loginAdmin(username, password) {
     }
     return { success: false, message: json.message || 'Invalid credentials.' };
   } catch {
-    // Offline fallback check
-    if (username.trim() === 'admin' && password === 'admin123') {
-      localStorage.setItem(STORAGE_KEYS.TOKEN, 'local-offline-token');
-      return { success: true };
-    }
-    return { success: false, message: 'Invalid credentials.' };
+    return { success: false, message: 'Unable to reach server for authentication.' };
   }
 }
 
@@ -219,95 +207,105 @@ async function sendAdminMutation(path, method, body) {
         return { ok: false, error: 'Session expired. Please log out and sign in again.' };
       }
       if (json.connected === false) {
-        isServerDbConnected = false;
-        return { ok: true, localOnly: true };
+        return { ok: false, error: 'Neon database not connected (missing DATABASE_URL on server).' };
       }
       return { ok: false, error: json.message || `Server error (${res.status})` };
     }
-    isServerDbConnected = true;
     return { ok: true, data: json.data };
   } catch (err) {
-    return { ok: false, error: err.message || 'Network error while saving to database.' };
+    return { ok: false, error: err.message || 'Network error while saving to Neon database.' };
   }
 }
 
 // ── Profile, About, Skills ──
 export async function saveProfile(profile) {
-  writeItem(STORAGE_KEYS.PROFILE, profile);
-  if (!isServerDbConnected) return { ok: true, localOnly: true };
-  return sendAdminMutation('/api/admin/profile', 'PUT', profile);
+  const res = await sendAdminMutation('/api/admin/profile', 'PUT', profile);
+  if (res.ok) writeItem(STORAGE_KEYS.PROFILE, profile);
+  return res;
 }
 
 export async function saveAbout(about) {
-  writeItem(STORAGE_KEYS.ABOUT, about);
-  if (!isServerDbConnected) return { ok: true, localOnly: true };
-  return sendAdminMutation('/api/admin/about', 'PUT', about);
+  const res = await sendAdminMutation('/api/admin/about', 'PUT', about);
+  if (res.ok) writeItem(STORAGE_KEYS.ABOUT, about);
+  return res;
 }
 
 export async function saveSkills(skills) {
-  writeItem(STORAGE_KEYS.SKILLS, skills);
-  if (!isServerDbConnected) return { ok: true, localOnly: true };
-  return sendAdminMutation('/api/admin/skills', 'PUT', skills);
+  const res = await sendAdminMutation('/api/admin/skills', 'PUT', skills);
+  if (res.ok) writeItem(STORAGE_KEYS.SKILLS, skills);
+  return res;
 }
 
 // ── Projects CRUD ──
 export async function upsertProject(project, isEdit) {
-  const current = readItem(STORAGE_KEYS.PROJECTS, defaultProjects);
-  const next = isEdit
-    ? current.map((p) => (p.id === project.id ? project : p))
-    : [project, ...current];
-  writeItem(STORAGE_KEYS.PROJECTS, next);
-  if (!isServerDbConnected) return { ok: true, localOnly: true };
-
   const path = isEdit ? `/api/admin/projects/${project.id}` : '/api/admin/projects';
-  return sendAdminMutation(path, isEdit ? 'PUT' : 'POST', project);
+  const res = await sendAdminMutation(path, isEdit ? 'PUT' : 'POST', project);
+  if (res.ok) {
+    const saved = res.data || project;
+    const current = readItem(STORAGE_KEYS.PROJECTS, defaultProjects);
+    const next = isEdit
+      ? current.map((p) => (p.id === saved.id ? saved : p))
+      : [saved, ...current];
+    writeItem(STORAGE_KEYS.PROJECTS, next);
+  }
+  return res;
 }
 
 export async function deleteProject(id) {
-  const current = readItem(STORAGE_KEYS.PROJECTS, defaultProjects);
-  writeItem(STORAGE_KEYS.PROJECTS, current.filter((p) => p.id !== id));
-  if (!isServerDbConnected) return { ok: true, localOnly: true };
-  return sendAdminMutation(`/api/admin/projects/${id}`, 'DELETE');
+  const res = await sendAdminMutation(`/api/admin/projects/${id}`, 'DELETE');
+  if (res.ok) {
+    const current = readItem(STORAGE_KEYS.PROJECTS, defaultProjects);
+    writeItem(STORAGE_KEYS.PROJECTS, current.filter((p) => p.id !== id));
+  }
+  return res;
 }
 
 // ── Certificates CRUD ──
 export async function upsertCertificate(cert, isEdit) {
-  const current = readItem(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
-  const next = isEdit
-    ? current.map((c) => (c.id === cert.id ? cert : c))
-    : [cert, ...current];
-  writeItem(STORAGE_KEYS.CERTIFICATES, next);
-  if (!isServerDbConnected) return { ok: true, localOnly: true };
-
   const path = isEdit ? `/api/admin/certificates/${cert.id}` : '/api/admin/certificates';
-  return sendAdminMutation(path, isEdit ? 'PUT' : 'POST', cert);
+  const res = await sendAdminMutation(path, isEdit ? 'PUT' : 'POST', cert);
+  if (res.ok) {
+    const saved = res.data || cert;
+    const current = readItem(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
+    const next = isEdit
+      ? current.map((c) => (c.id === saved.id ? saved : c))
+      : [saved, ...current];
+    writeItem(STORAGE_KEYS.CERTIFICATES, next);
+  }
+  return res;
 }
 
 export async function deleteCertificate(id) {
-  const current = readItem(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
-  writeItem(STORAGE_KEYS.CERTIFICATES, current.filter((c) => c.id !== id));
-  if (!isServerDbConnected) return { ok: true, localOnly: true };
-  return sendAdminMutation(`/api/admin/certificates/${id}`, 'DELETE');
+  const res = await sendAdminMutation(`/api/admin/certificates/${id}`, 'DELETE');
+  if (res.ok) {
+    const current = readItem(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
+    writeItem(STORAGE_KEYS.CERTIFICATES, current.filter((c) => c.id !== id));
+  }
+  return res;
 }
 
 // ── Awards CRUD ──
 export async function upsertAward(award, isEdit) {
-  const current = readItem(STORAGE_KEYS.AWARDS, DEFAULT_AWARDS);
-  const next = isEdit
-    ? current.map((a) => (a.id === award.id ? award : a))
-    : [award, ...current];
-  writeItem(STORAGE_KEYS.AWARDS, next);
-  if (!isServerDbConnected) return { ok: true, localOnly: true };
-
   const path = isEdit ? `/api/admin/awards/${award.id}` : '/api/admin/awards';
-  return sendAdminMutation(path, isEdit ? 'PUT' : 'POST', award);
+  const res = await sendAdminMutation(path, isEdit ? 'PUT' : 'POST', award);
+  if (res.ok) {
+    const saved = res.data || award;
+    const current = readItem(STORAGE_KEYS.AWARDS, DEFAULT_AWARDS);
+    const next = isEdit
+      ? current.map((a) => (a.id === saved.id ? saved : a))
+      : [saved, ...current];
+    writeItem(STORAGE_KEYS.AWARDS, next);
+  }
+  return res;
 }
 
 export async function deleteAward(id) {
-  const current = readItem(STORAGE_KEYS.AWARDS, DEFAULT_AWARDS);
-  writeItem(STORAGE_KEYS.AWARDS, current.filter((a) => a.id !== id));
-  if (!isServerDbConnected) return { ok: true, localOnly: true };
-  return sendAdminMutation(`/api/admin/awards/${id}`, 'DELETE');
+  const res = await sendAdminMutation(`/api/admin/awards/${id}`, 'DELETE');
+  if (res.ok) {
+    const current = readItem(STORAGE_KEYS.AWARDS, DEFAULT_AWARDS);
+    writeItem(STORAGE_KEYS.AWARDS, current.filter((a) => a.id !== id));
+  }
+  return res;
 }
 
 // ── Messages ──
@@ -334,7 +332,10 @@ export async function addMessage({ name, email, message }) {
 
 export async function fetchAdminMessages() {
   try {
-    const res = await fetch(`${API_BASE}/api/admin/messages`, { headers: getAuthHeaders() });
+    const res = await fetch(`${API_BASE}/api/admin/messages`, {
+      cache: 'no-store',
+      headers: getAuthHeaders(),
+    });
     if (res.ok) {
       const json = await res.json();
       if (json.success && Array.isArray(json.data)) {
@@ -373,13 +374,14 @@ export async function deleteMessage(id) {
 }
 
 export async function resetAllPortfolioData() {
-  writeItem(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE);
-  writeItem(STORAGE_KEYS.ABOUT, DEFAULT_ABOUT);
-  writeItem(STORAGE_KEYS.PROJECTS, defaultProjects);
-  writeItem(STORAGE_KEYS.SKILLS, defaultSkills);
-  writeItem(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
-  writeItem(STORAGE_KEYS.AWARDS, DEFAULT_AWARDS);
-  try {
-    await fetch(`${API_BASE}/api/admin/reset`, { method: 'POST', headers: getAuthHeaders() });
-  } catch {}
+  const res = await sendAdminMutation('/api/admin/reset', 'POST');
+  if (res.ok) {
+    writeItem(STORAGE_KEYS.PROFILE, DEFAULT_PROFILE);
+    writeItem(STORAGE_KEYS.ABOUT, DEFAULT_ABOUT);
+    writeItem(STORAGE_KEYS.PROJECTS, defaultProjects);
+    writeItem(STORAGE_KEYS.SKILLS, defaultSkills);
+    writeItem(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
+    writeItem(STORAGE_KEYS.AWARDS, DEFAULT_AWARDS);
+  }
+  return res;
 }
