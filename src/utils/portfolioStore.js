@@ -203,41 +203,51 @@ export function logoutAdmin() {
   localStorage.removeItem(STORAGE_KEYS.TOKEN);
 }
 
+async function sendAdminMutation(path, method, body) {
+  try {
+    const res = await fetch(`${API_BASE}${path}`, {
+      method,
+      headers: {
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...getAuthHeaders(),
+      },
+      ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+    });
+    const json = await res.json().catch(() => ({}));
+    if (!res.ok || json.success === false) {
+      if (res.status === 401) {
+        return { ok: false, error: 'Session expired. Please log out and sign in again.' };
+      }
+      if (json.connected === false) {
+        isServerDbConnected = false;
+        return { ok: true, localOnly: true };
+      }
+      return { ok: false, error: json.message || `Server error (${res.status})` };
+    }
+    isServerDbConnected = true;
+    return { ok: true, data: json.data };
+  } catch (err) {
+    return { ok: false, error: err.message || 'Network error while saving to database.' };
+  }
+}
+
 // ── Profile, About, Skills ──
 export async function saveProfile(profile) {
   writeItem(STORAGE_KEYS.PROFILE, profile);
-  if (!isServerDbConnected) return;
-  try {
-    await fetch(`${API_BASE}/api/admin/profile`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(profile),
-    });
-  } catch {}
+  if (!isServerDbConnected) return { ok: true, localOnly: true };
+  return sendAdminMutation('/api/admin/profile', 'PUT', profile);
 }
 
 export async function saveAbout(about) {
   writeItem(STORAGE_KEYS.ABOUT, about);
-  if (!isServerDbConnected) return;
-  try {
-    await fetch(`${API_BASE}/api/admin/about`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(about),
-    });
-  } catch {}
+  if (!isServerDbConnected) return { ok: true, localOnly: true };
+  return sendAdminMutation('/api/admin/about', 'PUT', about);
 }
 
 export async function saveSkills(skills) {
   writeItem(STORAGE_KEYS.SKILLS, skills);
-  if (!isServerDbConnected) return;
-  try {
-    await fetch(`${API_BASE}/api/admin/skills`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(skills),
-    });
-  } catch {}
+  if (!isServerDbConnected) return { ok: true, localOnly: true };
+  return sendAdminMutation('/api/admin/skills', 'PUT', skills);
 }
 
 // ── Projects CRUD ──
@@ -247,28 +257,17 @@ export async function upsertProject(project, isEdit) {
     ? current.map((p) => (p.id === project.id ? project : p))
     : [project, ...current];
   writeItem(STORAGE_KEYS.PROJECTS, next);
-  if (!isServerDbConnected) return;
+  if (!isServerDbConnected) return { ok: true, localOnly: true };
 
-  try {
-    const url = isEdit ? `${API_BASE}/api/admin/projects/${project.id}` : `${API_BASE}/api/admin/projects`;
-    await fetch(url, {
-      method: isEdit ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(project),
-    });
-  } catch {}
+  const path = isEdit ? `/api/admin/projects/${project.id}` : '/api/admin/projects';
+  return sendAdminMutation(path, isEdit ? 'PUT' : 'POST', project);
 }
 
 export async function deleteProject(id) {
   const current = readItem(STORAGE_KEYS.PROJECTS, defaultProjects);
   writeItem(STORAGE_KEYS.PROJECTS, current.filter((p) => p.id !== id));
-  if (!isServerDbConnected) return;
-  try {
-    await fetch(`${API_BASE}/api/admin/projects/${id}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders(),
-    });
-  } catch {}
+  if (!isServerDbConnected) return { ok: true, localOnly: true };
+  return sendAdminMutation(`/api/admin/projects/${id}`, 'DELETE');
 }
 
 // ── Certificates CRUD ──
@@ -278,28 +277,17 @@ export async function upsertCertificate(cert, isEdit) {
     ? current.map((c) => (c.id === cert.id ? cert : c))
     : [cert, ...current];
   writeItem(STORAGE_KEYS.CERTIFICATES, next);
-  if (!isServerDbConnected) return;
+  if (!isServerDbConnected) return { ok: true, localOnly: true };
 
-  try {
-    const url = isEdit ? `${API_BASE}/api/admin/certificates/${cert.id}` : `${API_BASE}/api/admin/certificates`;
-    await fetch(url, {
-      method: isEdit ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(cert),
-    });
-  } catch {}
+  const path = isEdit ? `/api/admin/certificates/${cert.id}` : '/api/admin/certificates';
+  return sendAdminMutation(path, isEdit ? 'PUT' : 'POST', cert);
 }
 
 export async function deleteCertificate(id) {
   const current = readItem(STORAGE_KEYS.CERTIFICATES, DEFAULT_CERTIFICATES);
   writeItem(STORAGE_KEYS.CERTIFICATES, current.filter((c) => c.id !== id));
-  if (!isServerDbConnected) return;
-  try {
-    await fetch(`${API_BASE}/api/admin/certificates/${id}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders(),
-    });
-  } catch {}
+  if (!isServerDbConnected) return { ok: true, localOnly: true };
+  return sendAdminMutation(`/api/admin/certificates/${id}`, 'DELETE');
 }
 
 // ── Awards CRUD ──
@@ -309,28 +297,17 @@ export async function upsertAward(award, isEdit) {
     ? current.map((a) => (a.id === award.id ? award : a))
     : [award, ...current];
   writeItem(STORAGE_KEYS.AWARDS, next);
-  if (!isServerDbConnected) return;
+  if (!isServerDbConnected) return { ok: true, localOnly: true };
 
-  try {
-    const url = isEdit ? `${API_BASE}/api/admin/awards/${award.id}` : `${API_BASE}/api/admin/awards`;
-    await fetch(url, {
-      method: isEdit ? 'PUT' : 'POST',
-      headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
-      body: JSON.stringify(award),
-    });
-  } catch {}
+  const path = isEdit ? `/api/admin/awards/${award.id}` : '/api/admin/awards';
+  return sendAdminMutation(path, isEdit ? 'PUT' : 'POST', award);
 }
 
 export async function deleteAward(id) {
   const current = readItem(STORAGE_KEYS.AWARDS, DEFAULT_AWARDS);
   writeItem(STORAGE_KEYS.AWARDS, current.filter((a) => a.id !== id));
-  if (!isServerDbConnected) return;
-  try {
-    await fetch(`${API_BASE}/api/admin/awards/${id}`, {
-      method: 'DELETE',
-      headers: getAuthHeaders(),
-    });
-  } catch {}
+  if (!isServerDbConnected) return { ok: true, localOnly: true };
+  return sendAdminMutation(`/api/admin/awards/${id}`, 'DELETE');
 }
 
 // ── Messages ──

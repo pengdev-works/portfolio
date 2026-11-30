@@ -150,16 +150,16 @@ export default function AdminDashboard({
       ...profileForm,
       coreStack: coreStackText.split(',').map((s) => s.trim()).filter(Boolean),
     };
-    await saveProfile(updated);
+    const res = await saveProfile(updated);
     refreshLocal();
-    showToast('Profile settings saved');
+    showToast(res?.ok === false ? res.error : 'Profile settings saved');
   };
 
   const handleSaveAbout = async (e) => {
     e.preventDefault();
-    await saveAbout(aboutForm);
+    const res = await saveAbout(aboutForm);
     refreshLocal();
-    showToast('About section saved');
+    showToast(res?.ok === false ? res.error : 'About section saved');
   };
 
   // ── Projects CRUD ──
@@ -217,16 +217,20 @@ export default function AdminDashboard({
       createdAt: editingProject.createdAt || new Date().toISOString(),
     };
 
-    await upsertProject(clean, isEdit);
+    const res = await upsertProject(clean, isEdit);
+    if (res?.ok === false) {
+      showToast(res.error);
+      return;
+    }
     setEditingProject(null);
     refreshLocal();
     showToast(isEdit ? 'Project updated' : 'Project added');
   };
 
   const handleDeleteProject = async (id) => {
-    await deleteProject(id);
+    const res = await deleteProject(id);
     refreshLocal();
-    showToast('Project deleted');
+    showToast(res?.ok === false ? res.error : 'Project deleted');
   };
 
   // ── Certificates CRUD ──
@@ -239,16 +243,20 @@ export default function AdminDashboard({
       fileData: editingCert.fileData || '',
       fileName: editingCert.fileName || '',
     };
-    await upsertCertificate(clean, isEdit);
+    const res = await upsertCertificate(clean, isEdit);
+    if (res?.ok === false) {
+      showToast(res.error);
+      return;
+    }
     setEditingCert(null);
     refreshLocal();
     showToast(isEdit ? 'Certificate updated' : 'Certificate added');
   };
 
   const handleDeleteCert = async (id) => {
-    await deleteCertificate(id);
+    const res = await deleteCertificate(id);
     refreshLocal();
-    showToast('Certificate deleted');
+    showToast(res?.ok === false ? res.error : 'Certificate deleted');
   };
 
   // ── Awards CRUD ──
@@ -261,16 +269,20 @@ export default function AdminDashboard({
       fileData: editingAward.fileData || '',
       fileName: editingAward.fileName || '',
     };
-    await upsertAward(clean, isEdit);
+    const res = await upsertAward(clean, isEdit);
+    if (res?.ok === false) {
+      showToast(res.error);
+      return;
+    }
     setEditingAward(null);
     refreshLocal();
     showToast(isEdit ? 'Award updated' : 'Award added');
   };
 
   const handleDeleteAward = async (id) => {
-    await deleteAward(id);
+    const res = await deleteAward(id);
     refreshLocal();
-    showToast('Award deleted');
+    showToast(res?.ok === false ? res.error : 'Award deleted');
   };
 
   // ── Skills CRUD ──
@@ -299,10 +311,10 @@ export default function AdminDashboard({
       ];
     }
 
-    await saveSkills(nextSkills);
+    const res = await saveSkills(nextSkills);
     setNewSkill({ ...newSkill, name: '', description: '' });
     refreshLocal();
-    showToast('Skill added');
+    showToast(res?.ok === false ? res.error : 'Skill added');
   };
 
   const handleDeleteSkill = async (catName, skillName) => {
@@ -313,9 +325,9 @@ export default function AdminDashboard({
           : g
       )
       .filter((g) => g.skills.length > 0);
-    await saveSkills(nextSkills);
+    const res = await saveSkills(nextSkills);
     refreshLocal();
-    showToast('Skill removed');
+    showToast(res?.ok === false ? res.error : 'Skill removed');
   };
 
   const handleSaveEditedSkill = async (e) => {
@@ -354,7 +366,11 @@ export default function AdminDashboard({
       ];
     }
 
-    await saveSkills(nextSkills);
+    const res = await saveSkills(nextSkills);
+    if (res?.ok === false) {
+      showToast(res.error);
+      return;
+    }
     setEditingSkill(null);
     refreshLocal();
     showToast('Skill updated');
